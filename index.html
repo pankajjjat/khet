@@ -64,6 +64,10 @@
     <div class="fallback"><p>This page needs JavaScript for the 3D view.</p></div>
   </noscript>
 
-  <script type="module" src="main.js"></script>
+  <script type="module">
+    /* Load the scene with a unique URL so a deploy is never hidden behind
+       GitHub Pages' 10-minute browser cache. */
+    import(`./main.js?v=${Date.now()}`);
+  </script>
 </body>
 </html>
