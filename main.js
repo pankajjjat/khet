@@ -528,12 +528,16 @@ const gateBars = [];
 gateGroup.add(instancedBars(gateBars, gateMetal));
 fieldGroup.add(gateGroup);
 
-/* A room with a plinth, plastered walls, a gabled tiled roof, a door facing
-   the gate and a window on either long wall. */
+/* A room with a plinth, plastered walls, a gabled tiled roof, and a door and
+   window on the wall that faces the village road. Turned 90° from the surveyed
+   minimum rectangle so the ridge runs beside the road. */
+const ROOM_TURN = -Math.PI / 2;
+
 function villageRoom(feature) {
   const group = new THREE.Group();
   group.position.set(feature.x, 0, feature.z);
-  group.rotation.y = Math.PI / 2 - THREE.MathUtils.degToRad(feature.bearing);
+  group.rotation.y =
+    Math.PI / 2 - THREE.MathUtils.degToRad(feature.bearing) + ROOM_TURN;
 
   const W = feature.length;
   const D = feature.width;
@@ -549,6 +553,7 @@ function villageRoom(feature) {
   });
   const stone = new THREE.MeshStandardMaterial({ color: 0xd3c7ae, roughness: 0.95 });
   const terracotta = new THREE.MeshStandardMaterial({ color: 0xa75a3e, roughness: 0.86 });
+  const terracottaDark = new THREE.MeshStandardMaterial({ color: 0x8c452f, roughness: 0.88 });
   const wood = new THREE.MeshStandardMaterial({ color: 0x3d5c58, roughness: 0.72 });
   const glass = new THREE.MeshStandardMaterial({
     color: 0x3a515b,
@@ -570,62 +575,64 @@ function villageRoom(feature) {
   const walls = add(new THREE.Mesh(new THREE.BoxGeometry(W, wallH, D), plaster));
   walls.position.y = plinth + wallH / 2;
 
-  /* Gabled roof: two sloped panels, a ridge cap and triangular gable ends. */
-  const overX = 0.42;
-  const overZ = 0.56;
-  const roofLen = W + overX * 2;
-  const halfSpan = D / 2 + overZ;
-  const slope = Math.hypot(halfSpan, rise);
-  const pitch = Math.atan2(rise, halfSpan);
+  /* Hipped roof: four planes rising from the wall top to a short ridge, so the
+     eave meets the walls cleanly from every side. */
+  const overX = 0.38;
+  const overZ = 0.38;
+  const hw = W / 2 + overX;
+  const hd = D / 2 + overZ;
+  const ridgeHalf = hw - hd;
+  const ridgeY = wallTop + rise;
 
-  [1, -1].forEach((side) => {
-    const panel = new THREE.Mesh(new THREE.BoxGeometry(roofLen, 0.1, slope + 0.08), terracotta);
-    panel.position.set(0, wallTop + rise / 2, (side * halfSpan) / 2);
-    panel.rotation.x = -side * pitch;
-    add(panel);
-  });
+  const roofGeometry = new THREE.BufferGeometry();
+  roofGeometry.setAttribute(
+    "position",
+    new THREE.Float32BufferAttribute(
+      [
+        -hw, wallTop, -hd,
+        hw, wallTop, -hd,
+        hw, wallTop, hd,
+        -hw, wallTop, hd,
+        -ridgeHalf, ridgeY, 0,
+        ridgeHalf, ridgeY, 0,
+      ],
+      3
+    )
+  );
+  roofGeometry.setIndex([
+    3, 2, 5, 3, 5, 4,
+    1, 0, 4, 1, 4, 5,
+    0, 3, 4,
+    2, 1, 5,
+  ]);
+  roofGeometry.computeVertexNormals();
+  add(new THREE.Mesh(roofGeometry, terracotta));
 
-  const ridge = add(new THREE.Mesh(new THREE.BoxGeometry(roofLen, 0.1, 0.2), terracotta));
-  ridge.position.y = wallTop + rise + 0.02;
+  const ridgeCap = add(new THREE.Mesh(new THREE.BoxGeometry(ridgeHalf * 2 + 0.12, 0.1, 0.16), terracottaDark));
+  ridgeCap.position.y = ridgeY + 0.02;
 
-  [1, -1].forEach((side) => {
-    const geometry = new THREE.BufferGeometry();
-    geometry.setAttribute(
-      "position",
-      new THREE.Float32BufferAttribute(
-        [
-          (side * W) / 2, wallTop, -D / 2,
-          (side * W) / 2, wallTop, D / 2,
-          (side * W) / 2, wallTop + rise, 0,
-        ],
-        3
-      )
-    );
-    geometry.computeVertexNormals();
-    add(new THREE.Mesh(geometry, plaster));
-  });
-
-  /* Door on the south-west gable, facing the gate. */
+  /* Door on the long wall that faces the road. */
   const doorW = 0.98;
   const doorH = 1.98;
   const doorY = plinth + doorH / 2;
-  const faceX = -W / 2;
-  const door = add(new THREE.Mesh(new THREE.BoxGeometry(0.07, doorH, doorW), wood));
-  door.position.set(faceX - 0.02, doorY, 0);
+  const doorX = -0.55;
+  const faceZ = D / 2;
+  const door = add(new THREE.Mesh(new THREE.BoxGeometry(doorW, doorH, 0.07), wood));
+  door.position.set(doorX, doorY, faceZ + 0.02);
 
   const trimBars = [
-    { x: faceX - 0.05, y: plinth + doorH + 0.04, z: 0, sx: 0.1, sy: 0.08, sz: doorW + 0.18 },
-    { x: faceX - 0.05, y: doorY, z: -(doorW / 2 + 0.05), sx: 0.1, sy: doorH, sz: 0.08 },
-    { x: faceX - 0.05, y: doorY, z: doorW / 2 + 0.05, sx: 0.1, sy: doorH, sz: 0.08 },
+    { x: doorX, y: plinth + doorH + 0.04, z: faceZ + 0.05, sx: doorW + 0.18, sy: 0.08, sz: 0.1 },
+    { x: doorX - doorW / 2 - 0.05, y: doorY, z: faceZ + 0.05, sx: 0.09, sy: doorH, sz: 0.1 },
+    { x: doorX + doorW / 2 + 0.05, y: doorY, z: faceZ + 0.05, sx: 0.09, sy: doorH, sz: 0.1 },
   ];
 
   /* A small tiled chajja over the door and a stone step below it. */
-  const chajja = add(new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.07, 1.5), terracotta));
-  chajja.position.set(faceX - 0.36, plinth + doorH + 0.36, 0);
-  chajja.rotation.z = 0.16;
+  const chajja = add(new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.07, 0.82), terracotta));
+  chajja.position.set(doorX, plinth + doorH + 0.36, faceZ + 0.36);
+  chajja.rotation.x = 0.16;
 
-  const step = add(new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.18, 1.4), stone));
-  step.position.set(faceX - 0.32, 0.09, 0);
+  const step = add(new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.18, 0.62), stone));
+  step.position.set(doorX, 0.09, faceZ + 0.32);
 
   /* A window on each long wall. */
   const windowAt = (x, side) => {
@@ -648,8 +655,8 @@ function villageRoom(feature) {
       { x, y, z: face + side * 0.02, sx: w, sy: 0.045, sz: 0.06 }
     );
   };
-  windowAt(0.7, 1);
-  windowAt(-0.85, -1);
+  windowAt(1.4, 1);
+  windowAt(-0.7, -1);
 
   group.add(instancedBars(trimBars, trim));
   return group;
@@ -662,7 +669,7 @@ fieldGroup.add(villageRoom(FIELD.features.room));
 /* -------------------------------------------------------------------------- */
 
 const ROAD_WIDTH = 4.4;
-const ROAD_OFFSET = 5.4;
+const ROAD_OFFSET = 3.0;
 const ROAD_EXTEND = 10;
 
 const roadMaterial = new THREE.MeshStandardMaterial({
