@@ -1,9 +1,10 @@
-# Khet
+# Farm-House
 
 A single-screen, white page with a slow orbiting drone view of a 1.945 acre
-field in Nagla Tuhiram, Deeg district, Rajasthan. The shape, pond, room, gate,
-fence line and village road are all derived from the surveyed KML — nothing is
-drawn by hand.
+farm-house site. The boundary shape, pond, gate, fence line and village road are
+all derived from the surveyed KML — nothing is drawn by hand. The farm house is
+a 12 × 36 ft two-storey building with an external stair, an upper room and an
+open gym terrace.
 
 **Live:** <https://pankajjjat.github.io/khet/>
 

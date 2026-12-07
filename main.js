@@ -98,7 +98,7 @@ const needle = document.querySelector("#compass .needle");
 
 const s = FIELD.stats;
 areaEl.innerHTML = `${s.area_ac.toFixed(3)} acres <span>·</span> ${s.area_ha.toFixed(3)} ha`;
-boundaryEl.innerHTML = `${Math.round(s.perimeter_m)} m boundary <span>·</span> ${s.vertices} vertices`;
+boundaryEl.innerHTML = `${Math.round(s.perimeter_m)} m boundary`;
 coordN.textContent = formatCoord(FIELD.origin.lat, "N", "S");
 coordE.textContent = formatCoord(FIELD.origin.lon, "E", "W");
 
@@ -528,23 +528,67 @@ const gateBars = [];
 gateGroup.add(instancedBars(gateBars, gateMetal));
 fieldGroup.add(gateGroup);
 
-/* A room with a plinth, plastered walls, a gabled tiled roof, and a door and
-   window on the wall that faces the village road. Turned 90° from the surveyed
-   minimum rectangle so the ridge runs beside the road. */
-const ROOM_TURN = -Math.PI / 2;
+/* A 12 x 36 ft building set 3 ft inside the south-east boundary: the long
+   walls run parallel to that fence, with a ground-floor hall, an external stair
+   up to the first floor, a room over the far half, and an open gym on the near
+   half of the terrace. The stair and entrance face the field, because the fence
+   side has only the narrow setback. */
+const FT = 0.3048;
+const BUILDING_L = 36 * FT;
+const BUILDING_W = 12 * FT;
+const BUILDING_TOP = 7.05;
 
-function villageRoom(feature) {
+const seA = FIELD_RING[1];
+const seB = FIELD_RING[2];
+const seOut = segmentNormal(seA, seB);
+const seLen = Math.hypot(seB.x - seA.x, seB.z - seA.z);
+const seDir = { x: (seB.x - seA.x) / seLen, z: (seB.z - seA.z) / seLen };
+
+/* Local +x runs along the boundary; local +z points away from it into the
+   field, so the stair and doors land on the open side. */
+const ROOM_YAW = Math.atan2(-seDir.z, seDir.x) + Math.PI;
+
+/* Keep the surveyed room's position along the boundary, then step straight in
+   until the plinth sits 3 ft clear of the fence. */
+const seProjection = (() => {
+  const along =
+    (FIELD.features.room.x - seA.x) * seDir.x +
+    (FIELD.features.room.z - seA.z) * seDir.z;
+  return { x: seA.x + seDir.x * along, z: seA.z + seDir.z * along };
+})();
+const SETBACK = FENCE_INSET + 3 * FT;
+const SEAT = SETBACK + (BUILDING_W + 0.42) / 2;
+const ROOM_POSITION = {
+  x: seProjection.x - seOut.x * SEAT,
+  z: seProjection.z - seOut.z * SEAT,
+};
+
+/* Local building coordinates -> field coordinates. */
+function roomToWorld(x, z, y = 0) {
+  const cos = Math.cos(ROOM_YAW);
+  const sin = Math.sin(ROOM_YAW);
+  return new THREE.Vector3(
+    ROOM_POSITION.x + x * cos + z * sin,
+    y,
+    ROOM_POSITION.z - x * sin + z * cos
+  );
+}
+
+function villageRoom() {
   const group = new THREE.Group();
-  group.position.set(feature.x, 0, feature.z);
-  group.rotation.y =
-    Math.PI / 2 - THREE.MathUtils.degToRad(feature.bearing) + ROOM_TURN;
+  group.position.set(ROOM_POSITION.x, 0, ROOM_POSITION.z);
+  group.rotation.y = ROOM_YAW;
 
-  const W = feature.length;
-  const D = feature.width;
-  const plinth = 0.34;
-  const wallTop = feature.height;
-  const wallH = wallTop - plinth;
-  const rise = 0.85;
+  const L = BUILDING_L;
+  const W = BUILDING_W;
+  const plinth = 0.45;
+  const gfTop = 3.35;
+  const slabT = 0.18;
+  const floor1 = gfTop + slabT;
+  const ffTop = 6.33;
+  const roofTop = ffTop + slabT;
+  const parapetH = 0.95;
+  const roomHalf = L / 2;
 
   const plaster = new THREE.MeshStandardMaterial({
     color: 0xefe8d8,
@@ -552,15 +596,17 @@ function villageRoom(feature) {
     side: THREE.DoubleSide,
   });
   const stone = new THREE.MeshStandardMaterial({ color: 0xd3c7ae, roughness: 0.95 });
-  const terracotta = new THREE.MeshStandardMaterial({ color: 0xa75a3e, roughness: 0.86 });
-  const terracottaDark = new THREE.MeshStandardMaterial({ color: 0x8c452f, roughness: 0.88 });
+  const trim = new THREE.MeshStandardMaterial({ color: 0xf7f1e3, roughness: 0.9 });
   const wood = new THREE.MeshStandardMaterial({ color: 0x3d5c58, roughness: 0.72 });
   const glass = new THREE.MeshStandardMaterial({
     color: 0x3a515b,
     roughness: 0.22,
     metalness: 0.25,
   });
-  const trim = new THREE.MeshStandardMaterial({ color: 0xf7f1e3, roughness: 0.9 });
+  const metal = new THREE.MeshStandardMaterial({ color: 0x3c4a45, roughness: 0.5, metalness: 0.4 });
+  const pad = new THREE.MeshStandardMaterial({ color: 0x2f4a46, roughness: 0.8 });
+  const terracotta = new THREE.MeshStandardMaterial({ color: 0xa75a3e, roughness: 0.86 });
+  const tank = new THREE.MeshStandardMaterial({ color: 0x2c3230, roughness: 0.72 });
 
   const add = (mesh) => {
     mesh.castShadow = true;
@@ -568,79 +614,55 @@ function villageRoom(feature) {
     group.add(mesh);
     return mesh;
   };
+  const box = (sx, sy, sz, x, y, z, material) => {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), material);
+    mesh.position.set(x, y, z);
+    return add(mesh);
+  };
 
-  const base = add(new THREE.Mesh(new THREE.BoxGeometry(W + 0.36, plinth, D + 0.36), stone));
-  base.position.y = plinth / 2;
+  /* Plinth, ground-floor hall, first-floor slab. */
+  box(L + 0.42, plinth, W + 0.42, 0, plinth / 2, 0, stone);
+  box(L, gfTop - plinth, W, 0, (plinth + gfTop) / 2, 0, plaster);
+  box(L + 0.18, slabT, W + 0.18, 0, gfTop + slabT / 2, 0, stone);
 
-  const walls = add(new THREE.Mesh(new THREE.BoxGeometry(W, wallH, D), plaster));
-  walls.position.y = plinth + wallH / 2;
+  /* Upper room over the far half, with its own roof slab and low parapet. */
+  box(roomHalf, ffTop - floor1, W, -roomHalf / 2, (floor1 + ffTop) / 2, 0, plaster);
+  box(roomHalf + 0.18, slabT, W + 0.18, -roomHalf / 2, ffTop + slabT / 2, 0, stone);
 
-  /* Hipped roof: four planes rising from the wall top to a short ridge, so the
-     eave meets the walls cleanly from every side. */
-  const overX = 0.38;
-  const overZ = 0.38;
-  const hw = W / 2 + overX;
-  const hd = D / 2 + overZ;
-  const ridgeHalf = hw - hd;
-  const ridgeY = wallTop + rise;
+  const roomParapet = (x, z, sx, sz) => {
+    box(sx, 0.42, sz, x, roofTop + 0.21, z, plaster);
+    box(sx + 0.08, 0.07, sz + 0.08, x, roofTop + 0.455, z, stone);
+  };
+  roomParapet(-roomHalf / 2, W / 2 - 0.05, roomHalf, 0.1);
+  roomParapet(-roomHalf / 2, -W / 2 + 0.05, roomHalf, 0.1);
+  roomParapet(-L / 2 + 0.05, 0, 0.1, W);
+  roomParapet(-0.05, 0, 0.1, W);
 
-  const roofGeometry = new THREE.BufferGeometry();
-  roofGeometry.setAttribute(
-    "position",
-    new THREE.Float32BufferAttribute(
-      [
-        -hw, wallTop, -hd,
-        hw, wallTop, -hd,
-        hw, wallTop, hd,
-        -hw, wallTop, hd,
-        -ridgeHalf, ridgeY, 0,
-        ridgeHalf, ridgeY, 0,
-      ],
-      3
-    )
+  /* Black water tank on the upper roof. */
+  const waterTank = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.54, 0.54, 0.92, 16),
+    tank
   );
-  roofGeometry.setIndex([
-    3, 2, 5, 3, 5, 4,
-    1, 0, 4, 1, 4, 5,
-    0, 3, 4,
-    2, 1, 5,
-  ]);
-  roofGeometry.computeVertexNormals();
-  add(new THREE.Mesh(roofGeometry, terracotta));
+  waterTank.position.set(-2.6, roofTop + 0.46, 0.35);
+  add(waterTank);
+  const tankLid = new THREE.Mesh(new THREE.CylinderGeometry(0.57, 0.57, 0.07, 16), metal);
+  tankLid.position.set(-2.6, roofTop + 0.95, 0.35);
+  add(tankLid);
 
-  const ridgeCap = add(new THREE.Mesh(new THREE.BoxGeometry(ridgeHalf * 2 + 0.12, 0.1, 0.16), terracottaDark));
-  ridgeCap.position.y = ridgeY + 0.02;
+  /* Parapet around the open terrace. The +z run stops at the stair landing. */
+  const terraceParapet = (x, z, sx, sz) => {
+    box(sx, parapetH, sz, x, floor1 + parapetH / 2, z, plaster);
+    box(sx + 0.08, 0.08, sz + 0.08, x, floor1 + parapetH + 0.04, z, stone);
+  };
+  terraceParapet((1.7 + roomHalf) / 2, W / 2 - 0.06, roomHalf - 1.7, 0.12);
+  terraceParapet(roomHalf / 2, -W / 2 + 0.06, roomHalf, 0.12);
+  terraceParapet(roomHalf - 0.06, 0, 0.12, W);
 
-  /* Door on the long wall that faces the road. */
-  const doorW = 0.98;
-  const doorH = 1.98;
-  const doorY = plinth + doorH / 2;
-  const doorX = -0.55;
-  const faceZ = D / 2;
-  const door = add(new THREE.Mesh(new THREE.BoxGeometry(doorW, doorH, 0.07), wood));
-  door.position.set(doorX, doorY, faceZ + 0.02);
+  /* Openings. +z faces the field, -z faces the boundary fence. */
+  const trimBars = [];
 
-  const trimBars = [
-    { x: doorX, y: plinth + doorH + 0.04, z: faceZ + 0.05, sx: doorW + 0.18, sy: 0.08, sz: 0.1 },
-    { x: doorX - doorW / 2 - 0.05, y: doorY, z: faceZ + 0.05, sx: 0.09, sy: doorH, sz: 0.1 },
-    { x: doorX + doorW / 2 + 0.05, y: doorY, z: faceZ + 0.05, sx: 0.09, sy: doorH, sz: 0.1 },
-  ];
-
-  /* A small tiled chajja over the door and a stone step below it. */
-  const chajja = add(new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.07, 0.82), terracotta));
-  chajja.position.set(doorX, plinth + doorH + 0.36, faceZ + 0.36);
-  chajja.rotation.x = 0.16;
-
-  const step = add(new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.18, 0.62), stone));
-  step.position.set(doorX, 0.09, faceZ + 0.32);
-
-  /* A window on each long wall. */
-  const windowAt = (x, side) => {
-    const w = 1.05;
-    const h = 0.95;
-    const y = 1.95;
-    const face = side * (D / 2);
-
+  const addWindowZ = (x, y, side, w = 1.05, h = 0.95) => {
+    const face = side * (W / 2);
     const pane = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.035), glass);
     pane.position.set(x, y, face + side * 0.02);
     group.add(pane);
@@ -654,15 +676,183 @@ function villageRoom(feature) {
       { x, y, z: face + side * 0.02, sx: 0.045, sy: h, sz: 0.06 },
       { x, y, z: face + side * 0.02, sx: w, sy: 0.045, sz: 0.06 }
     );
+    box(w + 0.16, 0.06, 0.16, x, y - h / 2 - 0.04, face + side * 0.06, stone);
   };
-  windowAt(1.4, 1);
-  windowAt(-0.7, -1);
+
+  const addDoorZ = (x, yBottom, side, w = 1.1, h = 2.2) => {
+    const face = side * (W / 2);
+    const door = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.07), wood);
+    door.position.set(x, yBottom + h / 2, face + side * 0.02);
+    add(door);
+    trimBars.push(
+      { x, y: yBottom + h + 0.04, z: face + side * 0.05, sx: w + 0.18, sy: 0.08, sz: 0.1 },
+      { x: x - w / 2 - 0.05, y: yBottom + h / 2, z: face + side * 0.05, sx: 0.09, sy: h, sz: 0.1 },
+      { x: x + w / 2 + 0.05, y: yBottom + h / 2, z: face + side * 0.05, sx: 0.09, sy: h, sz: 0.1 }
+    );
+  };
+
+  const addWindowX = (faceX, z, y, dir = 1, w = 0.95, h = 0.95) => {
+    const pane = new THREE.Mesh(new THREE.BoxGeometry(0.035, h, w), glass);
+    pane.position.set(faceX + dir * 0.02, y, z);
+    group.add(pane);
+
+    const t = 0.07;
+    trimBars.push(
+      { x: faceX, y: y + h / 2 + t / 2, z, sx: 0.09, sy: t, sz: w + t * 2 },
+      { x: faceX, y: y - h / 2 - t / 2, z, sx: 0.09, sy: t, sz: w + t * 2 },
+      { x: faceX, y, z: z - w / 2 - t / 2, sx: 0.09, sy: h, sz: t },
+      { x: faceX, y, z: z + w / 2 + t / 2, sx: 0.09, sy: h, sz: t },
+      { x: faceX + dir * 0.02, y, z, sx: 0.06, sy: h, sz: 0.045 },
+      { x: faceX + dir * 0.02, y, z, sx: 0.06, sy: 0.045, sz: w }
+    );
+    box(0.16, 0.06, w + 0.16, faceX + dir * 0.06, y - h / 2 - 0.04, z, stone);
+  };
+
+  const addDoorX = (faceX, z, yBottom, dir = 1, w = 0.95, h = 2.1) => {
+    const door = new THREE.Mesh(new THREE.BoxGeometry(0.07, h, w), wood);
+    door.position.set(faceX + dir * 0.02, yBottom + h / 2, z);
+    add(door);
+    trimBars.push(
+      { x: faceX + dir * 0.05, y: yBottom + h + 0.04, z, sx: 0.1, sy: 0.08, sz: w + 0.18 },
+      { x: faceX + dir * 0.05, y: yBottom + h / 2, z: z - w / 2 - 0.05, sx: 0.1, sy: h, sz: 0.09 },
+      { x: faceX + dir * 0.05, y: yBottom + h / 2, z: z + w / 2 + 0.05, sx: 0.1, sy: h, sz: 0.09 }
+    );
+  };
+
+  /* Ground floor: one door on the field side. The stair covers the far end of
+     that wall, so the door and windows sit toward the near end. */
+  addDoorZ(4.55, plinth, 1, 1.15, 2.2);
+  addWindowZ(2.0, 1.95, 1);
+  addWindowZ(3.3, 1.95, 1);
+  [-3.9, -1.2, 1.6, 4.0].forEach((x) => addWindowZ(x, 1.95, -1));
+  addWindowX(L / 2, 0, 1.95, 1, 1, 0.9);
+  addWindowX(-L / 2, 0, 1.95, -1, 1, 0.9);
+
+  /* Upper room: entered from the terrace, windows onto both long walls. */
+  addDoorX(0, 1.15, floor1, 1);
+  addWindowX(0, -0.95, 5.08, 1);
+  [-4.3, -2.3].forEach((x) => {
+    addWindowZ(x, 5.08, 1);
+    addWindowZ(x, 5.08, -1);
+  });
+  addWindowX(-L / 2, 0, 5.08, -1);
+
+  /* Door step and a small terracotta chajja over the field-side door. */
+  box(1.7, 0.18, 0.65, 4.55, 0.09, W / 2 + 0.34, stone);
+  const chajja = box(1.7, 0.08, 0.85, 4.55, plinth + 2.2 + 0.35, W / 2 + 0.38, terracotta);
+  chajja.rotation.x = 0.16;
+
+  /* External stair along the field facade, rising to a landing that opens onto
+     the terrace. */
+  const stairSteps = 19;
+  const stairRise = floor1 / stairSteps;
+  const stairTread = 0.27;
+  const stairWide = 1.1;
+  const stairRun = stairSteps * stairTread;
+  const stairX0 = -stairRun;
+  const stairZ0 = W / 2 + 0.24;
+  const stairZc = stairZ0 + stairWide / 2;
+  const landingLen = 1.7;
+
+  const stepBars = [];
+  for (let k = 1; k <= stairSteps; k += 1) {
+    const h = k * stairRise;
+    stepBars.push({
+      x: stairX0 + (k - 0.5) * stairTread,
+      y: h / 2,
+      z: stairZc,
+      sx: stairTread + 0.01,
+      sy: h,
+      sz: stairWide,
+    });
+  }
+  group.add(instancedBars(stepBars, stone));
+
+  box(landingLen, 0.2, stairWide, landingLen / 2, floor1 - 0.1, stairZc, stone);
+  /* Threshold bridging the landing to the terrace slab. */
+  box(landingLen, 0.14, stairZ0 - W / 2 + 0.06, landingLen / 2, floor1 - 0.07, (W / 2 + stairZ0) / 2, stone);
+  [stairZ0 + 0.12, stairZ0 + stairWide - 0.12].forEach((z) => {
+    box(0.24, floor1 - 0.1, 0.24, landingLen - 0.14, (floor1 - 0.1) / 2, z, stone);
+  });
+
+  const railZ = stairZ0 + stairWide;
+  const railBars = [];
+  for (let k = 0; k <= stairSteps; k += 1) {
+    railBars.push({
+      x: stairX0 + k * stairTread,
+      y: k * stairRise + 0.5,
+      z: railZ,
+      sx: 0.05,
+      sy: 1,
+      sz: 0.05,
+    });
+  }
+  [0.15, landingLen - 0.15].forEach((x) => {
+    railBars.push({ x, y: floor1 + 0.5, z: railZ, sx: 0.05, sy: 1, sz: 0.05 });
+  });
+  railBars.push({ x: landingLen - 0.05, y: floor1 + 0.5, z: stairZ0 + 0.1, sx: 0.05, sy: 1, sz: 0.05 });
+  group.add(instancedBars(railBars, metal));
+
+  const slope = Math.atan2(floor1, stairRun);
+  const handrail = new THREE.Mesh(
+    new THREE.BoxGeometry(Math.hypot(stairRun, floor1) + 0.15, 0.07, 0.07),
+    metal
+  );
+  handrail.position.set(stairX0 + stairRun / 2, floor1 / 2 + 0.98, railZ);
+  handrail.rotation.z = slope;
+  add(handrail);
+
+  box(landingLen, 0.07, 0.07, landingLen / 2, floor1 + 0.98, railZ, metal);
+  box(0.06, 0.06, stairWide, landingLen - 0.03, floor1 + 0.98, stairZc, metal);
+
+  /* Open gym on the terrace: mat, pull-up frame, parallel bars, bench. */
+  const gymY = floor1;
+  const post = (x, z, h, r = 0.045) => {
+    const mesh = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 8), metal);
+    mesh.position.set(x, gymY + h / 2, z);
+    add(mesh);
+  };
+  const tube = (len, x, y, z, axis) => {
+    const mesh = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, len, 8), metal);
+    mesh.position.set(x, y, z);
+    if (axis === "x") mesh.rotation.z = Math.PI / 2;
+    if (axis === "z") mesh.rotation.x = Math.PI / 2;
+    add(mesh);
+  };
+
+  /* Pull-up frame. */
+  post(4.6, -0.8, 2.15);
+  post(4.6, 0.8, 2.15);
+  tube(1.6, 4.6, gymY + 2.15, 0, "z");
+
+  /* Parallel bars. */
+  [-0.42, 0.42].forEach((z) => {
+    post(2.55, z, 1.25);
+    post(3.95, z, 1.25);
+    tube(1.4, 3.25, gymY + 1.25, z, "x");
+  });
+
+  /* Bench against the field-side parapet. */
+  box(1.5, 0.1, 0.42, 1.55, gymY + 0.48, -1.18, pad);
+  [-0.55, 0.55].forEach((dx) => {
+    box(0.08, 0.44, 0.34, 1.55 + dx, gymY + 0.22, -1.18, metal);
+  });
 
   group.add(instancedBars(trimBars, trim));
   return group;
 }
 
-fieldGroup.add(villageRoom(FIELD.features.room));
+fieldGroup.add(villageRoom());
+
+/* Footprint used by the camera fit, so the taller building stays in frame. */
+function buildingCorners() {
+  return [
+    [-BUILDING_L / 2, -BUILDING_W / 2],
+    [BUILDING_L / 2, -BUILDING_W / 2],
+    [BUILDING_L / 2, BUILDING_W / 2],
+    [-BUILDING_L / 2, BUILDING_W / 2],
+  ].map(([x, z]) => roomToWorld(x, z));
+}
 
 /* -------------------------------------------------------------------------- */
 /*  Village road: runs along the outside of the south boundary past the gate  */
@@ -790,7 +980,24 @@ function fitPoints() {
   });
   FIELD.pond.forEach(([x, z]) => points.push(new THREE.Vector3(x, 0, z)));
 
-  Object.values(FIELD.features).forEach((feature) => {
+  Object.entries(FIELD.features).forEach(([key, feature]) => {
+    if (key === "room") {
+      /* The rebuilt room is 12 x 36 ft, so frame its real footprint plus the
+         stair that projects from the road facade. */
+      [
+        [-BUILDING_L / 2, -BUILDING_W / 2],
+        [BUILDING_L / 2, -BUILDING_W / 2],
+        [BUILDING_L / 2, BUILDING_W / 2],
+        [-BUILDING_L / 2, BUILDING_W / 2],
+        [-BUILDING_L / 2, BUILDING_W / 2 + 1.34],
+        [1.7, BUILDING_W / 2 + 1.34],
+      ].forEach(([lx, lz]) => {
+        const point = roomToWorld(lx, lz);
+        points.push(point.clone(), new THREE.Vector3(point.x, BUILDING_TOP, point.z));
+      });
+      return;
+    }
+
     const angle = Math.PI / 2 - THREE.MathUtils.degToRad(feature.bearing);
     const cos = Math.cos(angle);
     const sin = Math.sin(angle);
