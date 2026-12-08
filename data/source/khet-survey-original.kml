@@ -1,0 +1,399 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2" xmlns:gx="http://www.google.com/kml/ext/2.2" xmlns:kml="http://www.opengis.net/kml/2.2" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:ex="http://earth.google.com/kml/ext">
+<Document id="document">
+	<ex:extension>base64;CooBCoEBCn8KAggBEnkKdwokCiAKAwjQDxoHCNLtZRD_ASEAAAAAAADwPykAAAAAAAAAABgAEg8KCAitgO8HEP8BEKAfGAAaGgoHCP___wcQQBIICK2A7wcQ_wEYoB8gACgAIgkIARIFCP___wcqFwgBEggI____BxD_ARkAAAAAAADwPyAAEgQIARAA</ex:extension>
+	<name>khet latest</name>
+	<gx:CascadingStyle kml:id="__managed_style_0631C058AC43717DEEB6_highlight">
+		<ex:extension>base64;EgIYAQ</ex:extension>
+		<Style>
+			<IconStyle>
+				<scale>1.2</scale>
+				<Icon>
+					<href>https://earth.google.com/earth/document/icon?color=1976d2&amp;id=2000&amp;scale=4</href>
+				</Icon>
+				<hotSpot x="64" y="128" xunits="pixels" yunits="insetPixels"/>
+			</IconStyle>
+			<LineStyle>
+				<color>ff2dc0fb</color>
+				<width>5.90769</width>
+			</LineStyle>
+			<PolyStyle>
+				<color>40ffffff</color>
+			</PolyStyle>
+			<BalloonStyle>
+				<displayMode>hide</displayMode>
+			</BalloonStyle>
+		</Style>
+	</gx:CascadingStyle>
+	<StyleMap id="__managed_style_0631C058AC43717DEEB6">
+		<Pair>
+			<key>normal</key>
+			<styleUrl>#__managed_style_0631C058AC43717DEEB6_normal</styleUrl>
+		</Pair>
+		<Pair>
+			<key>highlight</key>
+			<styleUrl>#__managed_style_0631C058AC43717DEEB6_highlight</styleUrl>
+		</Pair>
+	</StyleMap>
+	<gx:CascadingStyle kml:id="__managed_style_07537C2F4F437179F184_highlight">
+		<ex:extension>base64;ErIBGAEirQEKqgEKUWh0dHBzOi8vZWFydGguZ29vZ2xlLmNvbS9iYWxsb29uX2NvbXBvbmVudHMvYmFzZS8xLjEuMC4wL3NpbXBsZV90ZW1wbGF0ZS5rbWwjbWFpbhJVClFodHRwczovL2VhcnRoLmdvb2dsZS5jb20vYmFsbG9vbl9jb21wb25lbnRzL2Jhc2UvY3VycmVudC9zaW1wbGVfdGVtcGxhdGUua21sI21haW4YAA</ex:extension>
+		<styleUrl>https://earth.google.com/balloon_components/base/1.1.0.0/simple_template.kml#main</styleUrl>
+		<Style>
+			<IconStyle>
+				<scale>1.2</scale>
+				<Icon>
+					<href>https://earth.google.com/earth/document/icon?color=1976d2&amp;id=2000&amp;scale=4</href>
+				</Icon>
+				<hotSpot x="64" y="128" xunits="pixels" yunits="insetPixels"/>
+			</IconStyle>
+			<LineStyle>
+				<color>ff2dc0fb</color>
+				<width>5.90769</width>
+			</LineStyle>
+			<PolyStyle>
+				<color>40ffffff</color>
+			</PolyStyle>
+			<BalloonStyle>
+				<gx:displayMode>panel</gx:displayMode>
+			</BalloonStyle>
+		</Style>
+	</gx:CascadingStyle>
+	<gx:CascadingStyle kml:id="__managed_style_07537C2F4F437179F184_normal">
+		<ex:extension>base64;ErIBGAEirQEKqgEKUWh0dHBzOi8vZWFydGguZ29vZ2xlLmNvbS9iYWxsb29uX2NvbXBvbmVudHMvYmFzZS8xLjEuMC4wL3NpbXBsZV90ZW1wbGF0ZS5rbWwjbWFpbhJVClFodHRwczovL2VhcnRoLmdvb2dsZS5jb20vYmFsbG9vbl9jb21wb25lbnRzL2Jhc2UvY3VycmVudC9zaW1wbGVfdGVtcGxhdGUua21sI21haW4YAA</ex:extension>
+		<styleUrl>https://earth.google.com/balloon_components/base/1.1.0.0/simple_template.kml#main</styleUrl>
+		<Style>
+			<IconStyle>
+				<Icon>
+					<href>https://earth.google.com/earth/document/icon?color=1976d2&amp;id=2000&amp;scale=4</href>
+				</Icon>
+				<hotSpot x="64" y="128" xunits="pixels" yunits="insetPixels"/>
+			</IconStyle>
+			<LineStyle>
+				<color>ff2dc0fb</color>
+				<width>3.93846</width>
+			</LineStyle>
+			<PolyStyle>
+				<color>40ffffff</color>
+			</PolyStyle>
+			<BalloonStyle>
+				<gx:displayMode>panel</gx:displayMode>
+			</BalloonStyle>
+		</Style>
+	</gx:CascadingStyle>
+	<gx:CascadingStyle kml:id="__managed_style_0631C058AC43717DEEB6_normal">
+		<ex:extension>base64;EgIYAQ</ex:extension>
+		<Style>
+			<IconStyle>
+				<Icon>
+					<href>https://earth.google.com/earth/document/icon?color=1976d2&amp;id=2000&amp;scale=4</href>
+				</Icon>
+				<hotSpot x="64" y="128" xunits="pixels" yunits="insetPixels"/>
+			</IconStyle>
+			<LineStyle>
+				<color>ff2dc0fb</color>
+				<width>3.93846</width>
+			</LineStyle>
+			<PolyStyle>
+				<color>40ffffff</color>
+			</PolyStyle>
+			<BalloonStyle>
+				<displayMode>hide</displayMode>
+			</BalloonStyle>
+		</Style>
+	</gx:CascadingStyle>
+	<StyleMap id="__managed_style_07537C2F4F437179F184">
+		<Pair>
+			<key>normal</key>
+			<styleUrl>#__managed_style_07537C2F4F437179F184_normal</styleUrl>
+		</Pair>
+		<Pair>
+			<key>highlight</key>
+			<styleUrl>#__managed_style_07537C2F4F437179F184_highlight</styleUrl>
+		</Pair>
+	</StyleMap>
+	<Placemark id="04AEDEB45743717970EB">
+		<name>Khet area</name>
+		<LookAt>
+			<longitude>77.47071363099658</longitude>
+			<latitude>27.28233642133194</latitude>
+			<altitude>199.8757905867796</altitude>
+			<heading>0</heading>
+			<tilt>0</tilt>
+			<gx:fovy>30</gx:fovy>
+			<range>374.6943557426857</range>
+			<altitudeMode>absolute</altitudeMode>
+		</LookAt>
+		<styleUrl>#__managed_style_07537C2F4F437179F184</styleUrl>
+		<Polygon>
+			<outerBoundaryIs>
+				<LinearRing>
+					<coordinates>
+						77.47027862754554,27.28188364595245,0 77.47078765257669,27.28156596368298,0 77.47117451470483,27.28209720727003,0 77.47075956239215,27.28226742629268,0 77.47097547866278,27.28283510509617,0 77.47075695077181,27.28288346905958,0 77.47073723039156,27.28282038142149,0 77.4704079629128,27.28286248628747,0 77.47039240248385,27.28263187302485,0 77.47036080573467,27.28253303159648,0 77.47029551564175,27.28243784461953,0 77.47025414781913,27.28237587474874,0 77.47022900472929,27.28230349050043,0 77.47020454282169,27.28221133701771,0 77.47020989797178,27.28213984098879,0 77.47037743014403,27.28202670251378,0 77.47027862754554,27.28188364595245,0 
+					</coordinates>
+				</LinearRing>
+			</outerBoundaryIs>
+		</Polygon>
+	</Placemark>
+	<Placemark id="0334E38DD843717DEEA0">
+		<name>Pond</name>
+		<LookAt>
+			<longitude>77.47065251997668</longitude>
+			<latitude>27.28246497836399</latitude>
+			<altitude>200.1397171389169</altitude>
+			<heading>0</heading>
+			<tilt>0</tilt>
+			<gx:fovy>30</gx:fovy>
+			<range>149.2159129006359</range>
+			<altitudeMode>absolute</altitudeMode>
+		</LookAt>
+		<styleUrl>#__managed_style_0631C058AC43717DEEB6</styleUrl>
+		<Polygon>
+			<outerBoundaryIs>
+				<LinearRing>
+					<coordinates>
+						77.4705913419162,27.28232404120152,0 77.47063053169339,27.28243530374051,0 77.47050113502318,27.28247491254297,0 77.47046092152122,27.28237027644028,0 77.4705913419162,27.28232404120152,0 
+					</coordinates>
+				</LinearRing>
+			</outerBoundaryIs>
+		</Polygon>
+	</Placemark>
+	<GroundOverlay id="02C0A88B7D4371844410">
+		<name>Agricultural landscape understanding</name>
+		<LookAt>
+			<longitude>82.78</longitude>
+			<latitude>21.92</latitude>
+			<altitude>0</altitude>
+			<heading>0</heading>
+			<tilt>0</tilt>
+			<gx:fovy>30</gx:fovy>
+			<range>10000000</range>
+			<altitudeMode>absolute</altitudeMode>
+		</LookAt>
+		<styleUrl>#__managed_style_0631C058AC43717DEEB6</styleUrl>
+		<drawOrder>1</drawOrder>
+		<Icon>
+			<href>data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==</href>
+		</Icon>
+		<LatLonBox>
+			<north>85</north>
+			<south>-85</south>
+			<east>180</east>
+			<west>-180</west>
+		</LatLonBox>
+		<gx:MapTilePyramid>
+			<Link>
+				<href>file://earth/files/earthdatalayer:0:CAESJDcxN2Q1MTY5LTlhMDYtNDQ2MS1iZjNlLTBjMjQ5NjNmZTZkYw</href>
+			</Link>
+			<gx:minLevel>0</gx:minLevel>
+			<gx:maxLevel>22</gx:maxLevel>
+		</gx:MapTilePyramid>
+	</GroundOverlay>
+	<Placemark id="020674F5BE438517F748">
+		<name>uncle khet</name>
+		<LookAt>
+			<longitude>77.47144947115412</longitude>
+			<latitude>27.28263407084617</latitude>
+			<altitude>197.9075140714317</altitude>
+			<heading>0</heading>
+			<tilt>0</tilt>
+			<gx:fovy>30.00000012585804</gx:fovy>
+			<range>222.5310054754664</range>
+			<altitudeMode>absolute</altitudeMode>
+		</LookAt>
+		<styleUrl>#__managed_style_0631C058AC43717DEEB6</styleUrl>
+		<Polygon>
+			<outerBoundaryIs>
+				<LinearRing>
+					<coordinates>
+						77.47127669091593,27.28206391334513,0 77.47149419641019,27.28270677561303,0 77.47097771720439,27.28283419703263,0 77.4707616948741,27.28226606999329,0 77.47127669091593,27.28206391334513,0 
+					</coordinates>
+				</LinearRing>
+			</outerBoundaryIs>
+		</Polygon>
+	</Placemark>
+	<Placemark id="008E5CD603438518D387">
+		<name>uncle khet 2</name>
+		<LookAt>
+			<longitude>77.47155594133365</longitude>
+			<latitude>27.28157844073101</latitude>
+			<altitude>196.8100126474689</altitude>
+			<heading>0</heading>
+			<tilt>0</tilt>
+			<gx:fovy>30.00000012585804</gx:fovy>
+			<range>223.6285111603502</range>
+			<altitudeMode>absolute</altitudeMode>
+		</LookAt>
+		<styleUrl>#__managed_style_0631C058AC43717DEEB6</styleUrl>
+		<Polygon>
+			<outerBoundaryIs>
+				<LinearRing>
+					<coordinates>
+						77.47079112697128,27.28156633851189,0 77.47104397759428,27.28143726884499,0 77.47142184518503,27.28197405239357,0 77.47131220262685,27.28204160055097,0 77.47117566633862,27.28210148334477,0 77.47079112697128,27.28156633851189,0 
+					</coordinates>
+				</LinearRing>
+			</outerBoundaryIs>
+		</Polygon>
+	</Placemark>
+	<Placemark id="0DCB251272438519F8F3">
+		<name>uncle khet 3</name>
+		<LookAt>
+			<longitude>77.47168273020509</longitude>
+			<latitude>27.28214459190713</latitude>
+			<altitude>195.6581593554912</altitude>
+			<heading>0</heading>
+			<tilt>0</tilt>
+			<gx:fovy>30.00000012585804</gx:fovy>
+			<range>224.7803219605339</range>
+			<altitudeMode>absolute</altitudeMode>
+		</LookAt>
+		<styleUrl>#__managed_style_0631C058AC43717DEEB6</styleUrl>
+		<Polygon>
+			<outerBoundaryIs>
+				<LinearRing>
+					<coordinates>
+						77.47142560650619,27.281970556861,0 77.47105097747487,27.28143674127081,0 77.47131088840663,27.2812681045844,0 77.47153939799622,27.28107332197418,0 77.47193270199705,27.28083401496469,0 77.47211853141881,27.28161276234115,0 77.47191735392188,27.28166144688965,0 77.47173857498036,27.28176761401716,0 77.47142560650619,27.281970556861,0 
+					</coordinates>
+				</LinearRing>
+			</outerBoundaryIs>
+		</Polygon>
+	</Placemark>
+	<Placemark id="014849701E43851AE2D0">
+		<name>uncel khet 4</name>
+		<LookAt>
+			<longitude>77.47195402887314</longitude>
+			<latitude>27.28213570949881</latitude>
+			<altitude>196.0612119276642</altitude>
+			<heading>0</heading>
+			<tilt>0</tilt>
+			<gx:fovy>30.00000012585804</gx:fovy>
+			<range>224.3772171524688</range>
+			<altitudeMode>absolute</altitudeMode>
+		</LookAt>
+		<styleUrl>#__managed_style_0631C058AC43717DEEB6</styleUrl>
+		<Polygon>
+			<outerBoundaryIs>
+				<LinearRing>
+					<coordinates>
+						77.47127922558664,27.28206333220509,0 77.47159796780055,27.28186131800675,0 77.47174101357821,27.28220885720564,0 77.47186309540402,27.28256101730593,0 77.47178744926352,27.28260995439591,0 77.47169519430732,27.28264996468815,0 77.47149486599761,27.28270616154901,0 77.47127922558664,27.28206333220509,0 
+					</coordinates>
+				</LinearRing>
+			</outerBoundaryIs>
+		</Polygon>
+	</Placemark>
+	<Placemark id="09F828B59D43851BDDC4">
+		<name>uncel khet 5</name>
+		<LookAt>
+			<longitude>77.47220901228215</longitude>
+			<latitude>27.28229604752199</latitude>
+			<altitude>196.4727025167985</altitude>
+			<heading>0</heading>
+			<tilt>0</tilt>
+			<gx:fovy>30.00000012585804</gx:fovy>
+			<range>223.9657452310348</range>
+			<altitudeMode>absolute</altitudeMode>
+		</LookAt>
+		<styleUrl>#__managed_style_0631C058AC43717DEEB6</styleUrl>
+		<Polygon>
+			<outerBoundaryIs>
+				<LinearRing>
+					<coordinates>
+						77.47212494704875,27.2816143504327,0 77.47215993359747,27.28170192586175,0 77.47221541067894,27.28176429214291,0 77.47227858151807,27.28200622853944,0 77.47227576597254,27.28227199384781,0 77.47232333083974,27.28245240461765,0 77.4718672074589,27.28255902496881,0 77.47160037984766,27.28186518771706,0 77.47174898665698,27.28176819331003,0 77.47191736590487,27.28166159826089,0 77.47212494704875,27.2816143504327,0 
+					</coordinates>
+				</LinearRing>
+			</outerBoundaryIs>
+		</Polygon>
+	</Placemark>
+	<Placemark id="0FD03EB2F043851D22A7">
+		<name>uncel khet 5</name>
+		<LookAt>
+			<longitude>77.47034135122429</longitude>
+			<latitude>27.28221502807436</latitude>
+			<altitude>198.9712504481505</altitude>
+			<heading>0</heading>
+			<tilt>0</tilt>
+			<gx:fovy>30.00000012585804</gx:fovy>
+			<range>221.4672000200517</range>
+			<altitudeMode>absolute</altitudeMode>
+		</LookAt>
+		<styleUrl>#__managed_style_0631C058AC43717DEEB6</styleUrl>
+		<Polygon>
+			<outerBoundaryIs>
+				<LinearRing>
+					<coordinates>
+						77.47016932502233,27.28255983615433,0 77.46990476098664,27.28208598338676,0 77.47027905712497,27.28188412341219,0 77.47037137445373,27.28202543759808,0 77.47021814895535,27.28213922948251,0 77.47019851133356,27.28222829297128,0 77.47024694231449,27.28237032914712,0 77.47033727810366,27.28249848157775,0 77.47016932502233,27.28255983615433,0 
+					</coordinates>
+				</LinearRing>
+			</outerBoundaryIs>
+		</Polygon>
+	</Placemark>
+	<Placemark id="0E4003390643851DE267">
+		<name>uncel khet 6</name>
+		<LookAt>
+			<longitude>77.4702141459196</longitude>
+			<latitude>27.2825416603276</latitude>
+			<altitude>197.8751763365185</altitude>
+			<heading>11.00246495469445</heading>
+			<tilt>2.917999343604905</tilt>
+			<gx:fovy>30.00000012585804</gx:fovy>
+			<range>221.0474536956463</range>
+			<altitudeMode>absolute</altitudeMode>
+		</LookAt>
+		<styleUrl>#__managed_style_0631C058AC43717DEEB6</styleUrl>
+		<Polygon>
+			<outerBoundaryIs>
+				<LinearRing>
+					<coordinates>
+						77.46979904203644,27.28273533797847,0 77.46951450956946,27.28225289970496,0 77.46990175399674,27.2820817013311,0 77.47016469699984,27.28256209792833,0 77.46979904203644,27.28273533797847,0 
+					</coordinates>
+				</LinearRing>
+			</outerBoundaryIs>
+		</Polygon>
+	</Placemark>
+	<Placemark id="0FB07F038143851FB188">
+		<name>uncel khet 7</name>
+		<LookAt>
+			<longitude>77.47093088562329</longitude>
+			<latitude>27.28318948845717</latitude>
+			<altitude>198.562771450235</altitude>
+			<heading>11.00279349639979</heading>
+			<tilt>2.917999027780409</tilt>
+			<gx:fovy>30.00000012585804</gx:fovy>
+			<range>220.3589862842637</range>
+			<altitudeMode>absolute</altitudeMode>
+		</LookAt>
+		<styleUrl>#__managed_style_0631C058AC43717DEEB6</styleUrl>
+		<Polygon>
+			<outerBoundaryIs>
+				<LinearRing>
+					<coordinates>
+						77.47156608881218,27.28269508874517,0 77.47169492881783,27.28306312037184,0 77.47100279654856,27.28329157267909,0 77.47049943292157,27.28358752084193,0 77.47031112383638,27.28336298451666,0 77.47037116065772,27.28329337853079,0 77.47043941618558,27.28305484521931,0 77.47040886819876,27.28286681037314,0 77.47073631655802,27.28282142377704,0 77.47075794223763,27.28287870401907,0 77.47156608881218,27.28269508874517,0 
+					</coordinates>
+				</LinearRing>
+			</outerBoundaryIs>
+		</Polygon>
+	</Placemark>
+	<Placemark id="03328A8FAB43852119E0">
+		<name>uncel khet 8</name>
+		<LookAt>
+			<longitude>77.47076103522029</longitude>
+			<latitude>27.282959472062</latitude>
+			<altitude>198.6759157350504</altitude>
+			<heading>11.00274264226795</heading>
+			<tilt>2.918035253591885</tilt>
+			<gx:fovy>30.00000012585804</gx:fovy>
+			<range>299.4918533079909</range>
+			<altitudeMode>absolute</altitudeMode>
+		</LookAt>
+		<styleUrl>#__managed_style_0631C058AC43717DEEB6</styleUrl>
+		<Polygon>
+			<outerBoundaryIs>
+				<LinearRing>
+					<coordinates>
+						77.47015891710508,27.28322704633674,0 77.47000443227114,27.28297055911527,0 77.46980682125233,27.28272819597671,0 77.47016288851097,27.28256250640522,0 77.47033603894295,27.2824989608393,0 77.47039595832925,27.28263031288153,0 77.47041152414067,27.28286194046635,0 77.47043804274072,27.28306316634757,0 77.4703783422574,27.2832768683097,0 77.47031024894784,27.2833513608366,0 77.47020794996675,27.28330108797824,0 77.47015891710508,27.28322704633674,0 
+					</coordinates>
+				</LinearRing>
+			</outerBoundaryIs>
+		</Polygon>
+	</Placemark>
+</Document>
+</kml>

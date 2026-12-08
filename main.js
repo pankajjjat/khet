@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/OrbitControls.js";
 import { FIELD } from "./data/field.js";
+import { NEIGHBOURS } from "./data/neighbours.js";
 
 /* -------------------------------------------------------------------------- */
 /*  Small helpers                                                             */
@@ -858,24 +859,24 @@ function buildingCorners() {
 /*  Village road: runs along the outside of the south boundary past the gate  */
 /* -------------------------------------------------------------------------- */
 
-const ROAD_WIDTH = 4.4;
-const ROAD_OFFSET = 3.0;
-const ROAD_EXTEND = 10;
-
+/* The lane is delivered as three exactly-tiling bands (inner shoulder,
+   carriageway, outer shoulder) that start on the holding's own boundary, so
+   it shares one line with the fields instead of overlapping them. */
 const roadMaterial = new THREE.MeshStandardMaterial({
   map: roadTexture(),
+  color: 0xb8ad97,
   roughness: 0.96,
+  metalness: 0,
+});
+const vergeMaterial = new THREE.MeshStandardMaterial({
+  color: 0xc8bfab,
+  roughness: 1,
   metalness: 0,
 });
 
 function offsetFromBoundary(point, out, distance) {
   return { x: point.x + out.x * distance, z: point.z + out.z * distance };
 }
-
-const roadP0 = offsetFromBoundary(southA, southOut, ROAD_OFFSET);
-const roadP1 = offsetFromBoundary(southB, southOut, ROAD_OFFSET);
-const roadStart = offsetFromBoundary(roadP0, southDir, -ROAD_EXTEND);
-const roadEnd = offsetFromBoundary(roadP1, southDir, ROAD_EXTEND);
 
 /* A flat ribbon: u runs across the width, v along the length. */
 function ribbonMesh(p0, p1, width, y, material) {
@@ -911,16 +912,123 @@ function ribbonMesh(p0, p1, width, y, material) {
   return mesh;
 }
 
-fieldGroup.add(ribbonMesh(roadStart, roadEnd, ROAD_WIDTH, 0.006, roadMaterial));
+/* A road band arrives as one closed ring: the near edge, then the far edge
+   reversed. Drawing the two edges as a strip keeps the UVs right (u across the
+   lane, v along it) and keeps the three bands flush. */
+function roadBandMesh(ring, y, material) {
+  const half = ring.length / 2;
+  const near = ring.slice(0, half);
+  const far = ring.slice(half).reverse();
+  const run = [0];
 
-/* Gravel threshold from the gate across the verge to the road. */
+  for (let i = 1; i < half; i += 1) {
+    run.push(run[i - 1] + Math.hypot(near[i][0] - near[i - 1][0], near[i][1] - near[i - 1][1]));
+  }
+
+  const positions = [];
+  const uvs = [];
+  for (let i = 0; i < half; i += 1) {
+    positions.push(near[i][0], y, near[i][1], far[i][0], y, far[i][1]);
+    uvs.push(0, run[i] / 6, 1, run[i] / 6);
+  }
+
+  const indices = [];
+  for (let i = 0; i < half - 1; i += 1) {
+    const a = i * 2;
+    /* near is the field side, far the outer side; this winding keeps the
+       normal pointing up so the lane is visible from above. */
+    indices.push(a, a + 1, a + 3, a, a + 3, a + 2);
+  }
+
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.receiveShadow = true;
+  return mesh;
+}
+
+NEIGHBOURS.road.bands.forEach((band) => {
+  const isRoad = band.name === "carriageway";
+  fieldGroup.add(
+    roadBandMesh(band.ring, isRoad ? 0.006 : 0.004, isRoad ? roadMaterial : vergeMaterial)
+  );
+});
+
+/* Gravel threshold just outside the gate. */
 const apronInner = offsetFromBoundary(gateOnFence, southOut, 0.02);
-const apronOuter = offsetFromBoundary(
-  gateOnEdge,
-  southOut,
-  ROAD_OFFSET - ROAD_WIDTH / 2 + 0.05
-);
+const apronOuter = offsetFromBoundary(gateOnFence, southOut, 1.6);
 fieldGroup.add(ribbonMesh(apronInner, apronOuter, 4.3, 0.014, roadMaterial));
+
+/* -------------------------------------------------------------------------- */
+/*  The uncle's fields — nine surveyed parcels drawn around the farm          */
+/* -------------------------------------------------------------------------- */
+
+/* The parcels sit just below the farm's grass top, so the farm still reads as
+   the one developed plot without showing a slab edge between fields. */
+const PARCEL_TOP = -0.06;
+const PARCEL_DEPTH = 0.7;
+
+/* 1.5 ft wide, 1 ft high earth bunds divide the fields. */
+const BUND_W = 1.5 * 0.3048;
+const BUND_H = 1 * 0.3048;
+
+const parcelGroup = new THREE.Group();
+scene.add(parcelGroup);
+
+const parcelGrass = grassTexture();
+const parcelMaterial = new THREE.MeshStandardMaterial({
+  map: parcelGrass,
+  color: 0xd6dfc4,
+  roughness: 0.98,
+  metalness: 0,
+});
+
+/* No name or area labels are drawn: in the All fields view the parcels are
+   meant to read as land, not as a diagram. */
+
+NEIGHBOURS.parcels.forEach((parcel) => {
+  /* `ground` is the corrected ring and neighbouring fields share the same line.
+     No bevel: growing the mesh by even a few centimetres would put one field
+     back on top of the other. */
+  const geometry = new THREE.ExtrudeGeometry(shapeFrom(parcel.ground), {
+    depth: PARCEL_DEPTH,
+    bevelEnabled: false,
+    curveSegments: 1,
+  });
+  geometry.rotateX(-Math.PI / 2);
+  geometry.computeBoundingBox();
+  geometry.translate(0, -geometry.boundingBox.max.y, 0);
+
+  const mesh = new THREE.Mesh(geometry, [parcelMaterial, soilMaterial]);
+  /* Every top is at the same height now that the footprints no longer overlap,
+     so there is nothing to z-fight. */
+  mesh.position.y = PARCEL_TOP;
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  parcelGroup.add(mesh);
+});
+
+/* Every shared boundary is already merged into one polyline by the build
+   script, so each entry here is a single bund rather than a double line. */
+const bundBars = NEIGHBOURS.bunds.map(([x1, z1, x2, z2]) => {
+  const length = Math.hypot(x2 - x1, z2 - z1);
+  return {
+    x: (x1 + x2) / 2,
+    y: PARCEL_TOP + BUND_H / 2,
+    z: (z1 + z2) / 2,
+    sx: length + BUND_W,
+    sy: BUND_H,
+    sz: BUND_W,
+    rot: Math.atan2(-(z2 - z1), x2 - x1),
+  };
+});
+
+const bundMaterial = new THREE.MeshStandardMaterial({ color: 0xa8946f, roughness: 1, metalness: 0 });
+parcelGroup.add(instancedBars(bundBars, bundMaterial));
 
 
 const shadowPlane = new THREE.Mesh(
@@ -960,7 +1068,14 @@ scene.add(fill);
 /*  Camera + orbit                                                            */
 /* -------------------------------------------------------------------------- */
 
-const target = new THREE.Vector3(0, 2, 0);
+const FARM_TARGET = new THREE.Vector3(0, 2, 0);
+
+/* The centre of the whole holding, used by the wider "All fields" view. */
+const ALL_TARGET = new THREE.Vector3(
+  (NEIGHBOURS.extent.min_x + NEIGHBOURS.extent.max_x) / 2,
+  2,
+  (NEIGHBOURS.extent.min_z + NEIGHBOURS.extent.max_z) / 2
+);
 
 const polar = THREE.MathUtils.degToRad(57);
 const azimuth = THREE.MathUtils.degToRad(-25);
@@ -1018,7 +1133,7 @@ function fitPoints() {
   return points;
 }
 
-function framedDistance(dir) {
+function framedDistance(dir, points, targetPoint) {
   const forward = dir.clone().negate();
   const right = new THREE.Vector3().crossVectors(forward, new THREE.Vector3(0, 1, 0)).normalize();
   const up = new THREE.Vector3().crossVectors(right, forward).normalize();
@@ -1026,8 +1141,8 @@ function framedDistance(dir) {
   const tanH = tanV * camera.aspect;
 
   let touchDistance = 0;
-  fitPoints().forEach((point) => {
-    const corner = point.clone().sub(target);
+  points.forEach((point) => {
+    const corner = point.clone().sub(targetPoint);
     const depth = corner.dot(forward);
     touchDistance = Math.max(
       touchDistance,
@@ -1040,22 +1155,119 @@ function framedDistance(dir) {
   return (touchDistance / fill) * 1.03;
 }
 
-camera.position.copy(target).addScaledVector(direction, framedDistance(direction));
+/* Parcels for the wider view: top and bottom vertices of every field. */
+function parcelFitPoints() {
+  const points = [];
+  NEIGHBOURS.parcels.forEach((parcel) => {
+    parcel.ground.forEach(([x, z]) => {
+      points.push(
+        new THREE.Vector3(x, PARCEL_TOP + BUND_H, z),
+        new THREE.Vector3(x, PARCEL_TOP - PARCEL_DEPTH, z)
+      );
+    });
+  });
+  return points;
+}
+
+function allFitPoints() {
+  return fitPoints().concat(parcelFitPoints());
+}
+
+const VIEWS = {
+  farm: {
+    points: fitPoints,
+    target: FARM_TARGET,
+    fact: `${s.area_ac.toFixed(3)} acres <span>·</span> ${s.area_ha.toFixed(3)} ha`,
+  },
+  all: {
+    points: allFitPoints,
+    target: ALL_TARGET,
+    fact: `${(s.area_ac + NEIGHBOURS.area_ac).toFixed(2)} acres <span>·</span> ${
+      NEIGHBOURS.count + 1
+    } fields`,
+  },
+};
+
+let view = "farm";
+let flight = null;
+
+camera.position
+  .copy(FARM_TARGET)
+  .addScaledVector(direction, framedDistance(direction, fitPoints(), FARM_TARGET));
 
 const controls = new OrbitControls(camera, renderer.domElement);
-controls.target.copy(target);
+controls.target.copy(FARM_TARGET);
 controls.enableDamping = true;
 controls.dampingFactor = 0.055;
 controls.enablePan = false;
 controls.minPolarAngle = THREE.MathUtils.degToRad(28);
 controls.maxPolarAngle = THREE.MathUtils.degToRad(72);
 controls.minDistance = 90;
-controls.maxDistance = 720;
+controls.maxDistance = 1200;
 const still = new URLSearchParams(window.location.search).has("still");
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-controls.autoRotate = !still && !reducedMotion;
+const autoRotate = !still && !reducedMotion;
+controls.autoRotate = autoRotate;
 controls.autoRotateSpeed = 0.45;
 controls.update();
+
+/* Two framings: the farm on its own, and the whole holding with the parcels
+   the uncle is selling. Switching flies the camera between them. */
+
+const viewButtons = [...document.querySelectorAll(".views button")];
+
+function markView(name) {
+  viewButtons.forEach((button) => {
+    button.setAttribute("aria-pressed", String(button.dataset.view === name));
+  });
+}
+
+function setView(name, { instant = false } = {}) {
+  const config = VIEWS[name];
+  if (!config) return;
+
+  const dir = camera.position.clone().sub(controls.target);
+  if (dir.lengthSq() < 1e-6) dir.copy(direction);
+  dir.normalize();
+
+  const toTarget = config.target.clone();
+  const toPosition = toTarget
+    .clone()
+    .addScaledVector(dir, framedDistance(dir, config.points(), toTarget));
+
+  view = name;
+  areaEl.innerHTML = config.fact;
+  markView(name);
+
+  if (instant) {
+    flight = null;
+    controls.target.copy(toTarget);
+    camera.position.copy(toPosition);
+    controls.update();
+    return;
+  }
+
+  flight = {
+    fromTarget: controls.target.clone(),
+    toTarget,
+    fromPosition: camera.position.clone(),
+    toPosition,
+    start: performance.now(),
+    duration: 1250,
+  };
+}
+
+viewButtons.forEach((button) => {
+  button.addEventListener("click", () => setView(button.dataset.view));
+});
+
+/* Grabbing the scene cancels a camera flight. */
+stage.addEventListener("pointerdown", () => {
+  flight = null;
+});
+
+const requestedView = new URLSearchParams(window.location.search).get("view");
+if (requestedView === "all") setView("all", { instant: true });
 
 /* The compass points at true north, wherever the camera is. */
 const northRight = new THREE.Vector3();
@@ -1082,13 +1294,24 @@ window.addEventListener("resize", () => {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 
   const dir = camera.position.clone().sub(controls.target).normalize();
-  camera.position.copy(controls.target).addScaledVector(dir, framedDistance(dir));
+  const config = VIEWS[view];
+  camera.position
+    .copy(controls.target)
+    .addScaledVector(dir, framedDistance(dir, config.points(), config.target));
 });
 
 let first = true;
 const clock = new THREE.Clock();
 renderer.setAnimationLoop(() => {
   const delta = Math.min(clock.getDelta(), 0.1);
+  if (flight) {
+    const t = Math.min(1, (performance.now() - flight.start) / flight.duration);
+    const eased = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    controls.target.lerpVectors(flight.fromTarget, flight.toTarget, eased);
+    camera.position.lerpVectors(flight.fromPosition, flight.toPosition, eased);
+    if (t >= 1) flight = null;
+  }
+  controls.autoRotate = autoRotate && !flight;
   controls.update(delta);
   updateCompass();
   renderer.render(scene, camera);
@@ -1099,5 +1322,5 @@ renderer.setAnimationLoop(() => {
 });
 
 if (new URLSearchParams(window.location.search).has("debug")) {
-  window.__khet = { camera, controls, renderer, scene, FIELD };
+  window.__khet = { camera, controls, renderer, scene, FIELD, NEIGHBOURS, setView };
 }
