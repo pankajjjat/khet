@@ -15,11 +15,25 @@ cd ~/khet
 python3 -m http.server 8765
 ```
 
-Open <http://127.0.0.1:8765/>. No build step, no network at runtime — three.js
-and the font are vendored.
+Open <http://127.0.0.1:8765/>. No build step. three.js and the font are
+vendored, so the scene itself needs no network; the only request at runtime is
+the live weather call described below.
 
 `?still` freezes the orbit (handy for screenshots). `?debug` exposes
 `window.__khet` for inspection.
+
+Click the farm house to circle it closely; click the field (or press **Farm**)
+to fly back out to the whole plot.
+
+## Live weather
+
+A small card centred on the top edge shows the weather at the field. It calls
+[Open-Meteo](https://open-meteo.com) (free, no key, CORS-enabled) for the
+coordinates in `data/field.js`, refreshes every 10 minutes, and shows current
+conditions plus a three-day forecast. The sun rides its real sunrise-to-sunset
+arc for the field's timezone, so its position matches the actual time of day.
+The card belongs to the Farm framing: it hides in the All fields and house
+views. If the request fails the card stays hidden and the scene works as before.
 
 ## Layout
 

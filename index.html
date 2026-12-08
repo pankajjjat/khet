@@ -49,6 +49,30 @@
     </div>
   </header>
 
+  <div class="weather" id="weather" hidden>
+    <div class="weather-sun" role="img" id="weather-sun" aria-label="Sun path today">
+      <svg viewBox="0 0 152 46" aria-hidden="true">
+        <path class="sun-track" id="sun-track" d="M8 40 A68 34 0 0 1 144 40" />
+        <path class="sun-track-done" id="sun-track-done" d="M8 40 A68 34 0 0 1 144 40" />
+        <g class="sun-body" id="sun-body" transform="translate(8 40)">
+          <circle class="sun-halo" r="7" />
+          <circle class="sun-core" r="3.2" />
+        </g>
+      </svg>
+      <div class="sun-times">
+        <span id="sunrise">--:--</span>
+        <span id="sunset">--:--</span>
+      </div>
+    </div>
+    <p class="weather-now">
+      <span class="weather-glyph" id="weather-glyph" aria-hidden="true"></span>
+      <span class="weather-temp" id="weather-temp"></span>
+      <span class="weather-sep" aria-hidden="true">·</span>
+      <span class="weather-desc" id="weather-desc"></span>
+    </p>
+    <ol class="weather-days" id="weather-days" aria-label="Three day forecast"></ol>
+  </div>
+
   <footer class="chrome">
     <p class="facts" id="fact-area">1.945 acres <span>·</span> 0.787 ha</p>
     <div class="views" role="group" aria-label="View extent">

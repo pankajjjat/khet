@@ -104,6 +104,184 @@ coordN.textContent = formatCoord(FIELD.origin.lat, "N", "S");
 coordE.textContent = formatCoord(FIELD.origin.lon, "E", "W");
 
 /* -------------------------------------------------------------------------- */
+/*  Live weather for the field (Open-Meteo, no key, refreshed every 10 min)    */
+/* -------------------------------------------------------------------------- */
+
+const weatherEl = document.querySelector("#weather");
+const weatherSun = document.querySelector("#weather-sun");
+const weatherGlyph = document.querySelector("#weather-glyph");
+const weatherTemp = document.querySelector("#weather-temp");
+const weatherDesc = document.querySelector("#weather-desc");
+const weatherDays = document.querySelector("#weather-days");
+const sunTrack = document.querySelector("#sun-track");
+const sunTrackDone = document.querySelector("#sun-track-done");
+const sunBody = document.querySelector("#sun-body");
+const sunriseEl = document.querySelector("#sunrise");
+const sunsetEl = document.querySelector("#sunset");
+
+const WEATHER_API = "https://api.open-meteo.com/v1/forecast";
+const WEATHER_REFRESH_MS = 10 * 60 * 1000;
+const SUN_TICK_MS = 30 * 1000;
+
+const clockSeconds = (iso) => {
+  const [h, m] = iso.slice(11, 16).split(":").map(Number);
+  return h * 3600 + m * 60;
+};
+
+/* Seconds since local midnight at the field, not in the visitor's timezone. */
+function farmSeconds(utcOffset) {
+  const t = Date.now() / 1000 + utcOffset;
+  return ((t % 86400) + 86400) % 86400;
+}
+
+const WEATHER_GLYPHS = {
+  sun: '<circle cx="8" cy="8" r="3.1"/><path d="M8 1.4v1.7M8 12.9v1.7M1.4 8h1.7M12.9 8h1.7M3.3 3.3l1.2 1.2M11.5 11.5l1.2 1.2M12.7 3.3l-1.2 1.2M4.5 11.5l-1.2 1.2"/>',
+  partly:
+    '<circle cx="5.6" cy="5.6" r="2.2"/><path d="M5.6 1.3v1M1.3 5.6h1M2.5 2.5l.7.7M8.7 2.5l-.7.7"/><path d="M6.2 13.2h5.4a2.1 2.1 0 0 0 .2-4.2 3 3 0 0 0-5.7-.4 2.3 2.3 0 0 0 .1 4.6Z"/>',
+  cloud: '<path d="M4.2 12.8h7.1a2.4 2.4 0 0 0 .2-4.8 3.4 3.4 0 0 0-6.5-.5 2.7 2.7 0 0 0-.8 5.3Z"/>',
+  fog: '<path d="M3.2 5.6h9.6M4.4 8.3h8.4M5.6 11h7.2"/>',
+  drizzle:
+    '<path d="M4.4 9.6h7a2.2 2.2 0 0 0 .2-4.4A3.2 3.2 0 0 0 5.5 4.8 2.5 2.5 0 0 0 4.4 9.6Z"/><path d="M6.4 12l-.6 1.6M9 12l-.6 1.6"/>',
+  rain: '<path d="M4.4 9.4h7a2.2 2.2 0 0 0 .2-4.4A3.2 3.2 0 0 0 5.5 4.6 2.5 2.5 0 0 0 4.4 9.4Z"/><path d="M6 11.8l-.7 1.8M8.6 11.8l-.7 1.8M11.2 11.8l-.7 1.8"/>',
+  snow: '<path d="M4.4 9.4h7a2.2 2.2 0 0 0 .2-4.4A3.2 3.2 0 0 0 5.5 4.6 2.5 2.5 0 0 0 4.4 9.4Z"/><path d="M6.2 12.2h.01M8.4 13.4h.01M10.6 12.2h.01M7.3 14.2h.01M9.5 14.2h.01" stroke-width="2"/>',
+  storm:
+    '<path d="M4.2 9.2h7a2.2 2.2 0 0 0 .2-4.4A3.2 3.2 0 0 0 5.3 4.4 2.5 2.5 0 0 0 4.2 9.2Z"/><path d="M8.4 10.4 7 12.9h1.6L7.8 15"/>',
+};
+
+function describeWeather(code) {
+  if (code === 0) return { label: "Clear sky", icon: "sun" };
+  if (code === 1) return { label: "Mainly clear", icon: "partly" };
+  if (code === 2) return { label: "Partly cloudy", icon: "partly" };
+  if (code === 3) return { label: "Overcast", icon: "cloud" };
+  if (code === 45 || code === 48) return { label: "Fog", icon: "fog" };
+  if (code >= 51 && code <= 57) return { label: "Drizzle", icon: "drizzle" };
+  if (code >= 61 && code <= 67) return { label: "Rain", icon: "rain" };
+  if (code >= 71 && code <= 77) return { label: "Snow", icon: "snow" };
+  if (code >= 80 && code <= 82) return { label: "Rain showers", icon: "rain" };
+  if (code >= 85 && code <= 86) return { label: "Snow showers", icon: "snow" };
+  if (code >= 95) return { label: "Thunderstorm", icon: "storm" };
+  return { label: "", icon: "cloud" };
+}
+
+function glyphMarkup(kind) {
+  const body = WEATHER_GLYPHS[kind] || WEATHER_GLYPHS.cloud;
+  return `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+}
+
+function weekday(iso) {
+  return new Date(`${iso}T12:00:00`).toLocaleDateString(undefined, { weekday: "short" });
+}
+
+let daylight = null;
+let weatherReady = false;
+let sunPlaced = false;
+
+/* The card belongs to the farm framing only: hidden until the first successful
+   fetch, and hidden again in the wide and house views. */
+function syncWeather() {
+  weatherEl.hidden = !(weatherReady && view === "farm");
+}
+
+/* Put the sun on its arc: 0 at sunrise (left), 1 at sunset (right). */
+function placeSun(seconds) {
+  if (!daylight) return;
+  const { sunrise, sunset } = daylight;
+  const span = sunset - sunrise;
+  if (span <= 0) return;
+
+  const raw = (seconds - sunrise) / span;
+  const night = raw < 0 || raw > 1;
+  const fraction = Math.min(1, Math.max(0, raw));
+
+  const length = sunTrack.getTotalLength();
+  const point = sunTrack.getPointAtLength(fraction * length);
+  if (!sunPlaced) sunBody.style.transition = "none";
+  sunBody.style.transform = `translate(${point.x}px, ${point.y}px)`;
+  sunTrackDone.style.strokeDasharray = `${fraction * length} ${length}`;
+  sunBody.classList.toggle("night", night);
+
+  if (!sunPlaced) {
+    sunPlaced = true;
+    requestAnimationFrame(() => {
+      sunBody.style.transition = "";
+    });
+  }
+}
+
+function tickSun() {
+  if (daylight) placeSun(farmSeconds(daylight.offset));
+}
+
+function renderWeather(data) {
+  const current = data.current;
+  const now = describeWeather(current.weather_code);
+
+  weatherGlyph.innerHTML = glyphMarkup(now.icon);
+  weatherTemp.textContent = `${Math.round(current.temperature_2m)}°`;
+  weatherDesc.textContent = now.label;
+
+  const daily = data.daily;
+  weatherDays.innerHTML = daily.time
+    .map((iso, i) => {
+      const info = describeWeather(daily.weather_code[i]);
+      return `<li title="${info.label}">
+        <span class="wd-day">${weekday(iso)}</span>
+        <span class="weather-glyph">${glyphMarkup(info.icon)}</span>
+        <span class="wd-temp">${Math.round(daily.temperature_2m_max[i])}°<span class="wd-low">/${Math.round(daily.temperature_2m_min[i])}°</span></span>
+      </li>`;
+    })
+    .join("");
+
+  weatherReady = true;
+  syncWeather();
+
+  const rise = daily.sunrise?.[0];
+  const set = daily.sunset?.[0];
+  weatherSun.hidden = !(rise && set);
+  if (rise && set) {
+    sunriseEl.textContent = rise.slice(11, 16);
+    sunsetEl.textContent = set.slice(11, 16);
+    sunriseEl.title = "Sunrise";
+    sunsetEl.title = "Sunset";
+    weatherSun.setAttribute(
+      "aria-label",
+      `Sun path today: sunrise ${rise.slice(11, 16)}, sunset ${set.slice(11, 16)}`,
+    );
+    daylight = {
+      sunrise: clockSeconds(rise),
+      sunset: clockSeconds(set),
+      offset: data.utc_offset_seconds ?? 0,
+    };
+    placeSun(farmSeconds(daylight.offset));
+  }
+
+  weatherEl.title = `Feels like ${Math.round(current.apparent_temperature)}°C · ${Math.round(current.relative_humidity_2m)}% humidity · ${Math.round(current.wind_speed_10m)} km/h wind · updated ${current.time.slice(11, 16)}`;
+}
+
+async function refreshWeather() {
+  const params = new URLSearchParams({
+    latitude: FIELD.origin.lat,
+    longitude: FIELD.origin.lon,
+    current:
+      "temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,wind_speed_10m,wind_direction_10m",
+    daily: "weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset",
+    forecast_days: "3",
+    timezone: "auto",
+  });
+  try {
+    const response = await fetch(`${WEATHER_API}?${params}`);
+    if (!response.ok) throw new Error(`weather ${response.status}`);
+    renderWeather(await response.json());
+  } catch {
+    /* Leave the widget hidden when the API is unreachable. */
+  }
+}
+
+refreshWeather();
+setInterval(refreshWeather, WEATHER_REFRESH_MS);
+setInterval(tickSun, SUN_TICK_MS);
+
+/* -------------------------------------------------------------------------- */
 /*  Renderer                                                                  */
 /* -------------------------------------------------------------------------- */
 
@@ -843,7 +1021,9 @@ function villageRoom() {
   return group;
 }
 
-fieldGroup.add(villageRoom());
+const house = villageRoom();
+house.name = "house";
+fieldGroup.add(house);
 
 /* Footprint used by the camera fit, so the taller building stays in frame. */
 function buildingCorners() {
@@ -1069,6 +1249,7 @@ scene.add(fill);
 /* -------------------------------------------------------------------------- */
 
 const FARM_TARGET = new THREE.Vector3(0, 2, 0);
+const HOUSE_TARGET = roomToWorld(0, 0, 3.4);
 
 /* The centre of the whole holding, used by the wider "All fields" view. */
 const ALL_TARGET = new THREE.Vector3(
@@ -1133,6 +1314,15 @@ function fitPoints() {
   return points;
 }
 
+/* The building's own volume, for framing the close orbit. */
+function houseFitPoints() {
+  const points = [];
+  buildingCorners().forEach((corner) => {
+    points.push(corner, new THREE.Vector3(corner.x, BUILDING_TOP, corner.z));
+  });
+  return points;
+}
+
 function framedDistance(dir, points, targetPoint) {
   const forward = dir.clone().negate();
   const right = new THREE.Vector3().crossVectors(forward, new THREE.Vector3(0, 1, 0)).normalize();
@@ -1186,6 +1376,12 @@ const VIEWS = {
       NEIGHBOURS.count + 1
     } fields`,
   },
+  house: {
+    points: houseFitPoints,
+    target: HOUSE_TARGET,
+    fact: `12 × 36 ft <span>·</span> 2 storeys`,
+    scale: 1.15,
+  },
 };
 
 let view = "farm";
@@ -1202,7 +1398,7 @@ controls.dampingFactor = 0.055;
 controls.enablePan = false;
 controls.minPolarAngle = THREE.MathUtils.degToRad(28);
 controls.maxPolarAngle = THREE.MathUtils.degToRad(72);
-controls.minDistance = 90;
+controls.minDistance = 12;
 controls.maxDistance = 1200;
 const still = new URLSearchParams(window.location.search).has("still");
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -1233,11 +1429,16 @@ function setView(name, { instant = false } = {}) {
   const toTarget = config.target.clone();
   const toPosition = toTarget
     .clone()
-    .addScaledVector(dir, framedDistance(dir, config.points(), toTarget));
+    .addScaledVector(
+      dir,
+      framedDistance(dir, config.points(), toTarget) * (config.scale ?? 1)
+    );
 
   view = name;
   areaEl.innerHTML = config.fact;
   markView(name);
+  controls.autoRotateSpeed = name === "house" ? 0.32 : 0.45;
+  syncWeather();
 
   if (instant) {
     flight = null;
@@ -1267,7 +1468,72 @@ stage.addEventListener("pointerdown", () => {
 });
 
 const requestedView = new URLSearchParams(window.location.search).get("view");
-if (requestedView === "all") setView("all", { instant: true });
+if (requestedView && VIEWS[requestedView]) setView(requestedView, { instant: true });
+
+/* -------------------------------------------------------------------------- */
+/*  Click the house to circle it, click the field to come back                */
+/* -------------------------------------------------------------------------- */
+
+const raycaster = new THREE.Raycaster();
+const pointerNdc = new THREE.Vector2();
+const activePointers = new Set();
+let multiTouch = false;
+let press = null;
+
+function overHouse(clientX, clientY) {
+  const rect = renderer.domElement.getBoundingClientRect();
+  pointerNdc.set(
+    ((clientX - rect.left) / rect.width) * 2 - 1,
+    -((clientY - rect.top) / rect.height) * 2 + 1
+  );
+  raycaster.setFromCamera(pointerNdc, camera);
+  return raycaster.intersectObject(house, true).length > 0;
+}
+
+stage.addEventListener("pointerdown", (event) => {
+  activePointers.add(event.pointerId);
+  if (activePointers.size > 1) multiTouch = true;
+  press = {
+    id: event.pointerId,
+    x: event.clientX,
+    y: event.clientY,
+    onHouse: overHouse(event.clientX, event.clientY),
+  };
+});
+
+stage.addEventListener("pointerup", (event) => {
+  activePointers.delete(event.pointerId);
+  const start = press;
+  const wasMulti = multiTouch;
+  if (activePointers.size === 0) multiTouch = false;
+  if (!start || start.id !== event.pointerId) return;
+  press = null;
+
+  /* A drag, a pinch or a second finger is orbiting, not clicking. */
+  if (activePointers.size > 0 || wasMulti) return;
+  if (Math.hypot(event.clientX - start.x, event.clientY - start.y) > 6) return;
+
+  if (start.onHouse) {
+    if (view !== "house") setView("house");
+  } else if (view === "house") {
+    setView("farm");
+  }
+});
+
+stage.addEventListener("pointercancel", (event) => {
+  activePointers.delete(event.pointerId);
+  if (activePointers.size === 0) multiTouch = false;
+  press = null;
+});
+
+stage.addEventListener("pointermove", (event) => {
+  if (event.pointerType === "touch") return;
+  renderer.domElement.style.cursor = overHouse(event.clientX, event.clientY) ? "pointer" : "";
+});
+
+stage.addEventListener("pointerleave", () => {
+  renderer.domElement.style.cursor = "";
+});
 
 /* The compass points at true north, wherever the camera is. */
 const northRight = new THREE.Vector3();
@@ -1297,7 +1563,10 @@ window.addEventListener("resize", () => {
   const config = VIEWS[view];
   camera.position
     .copy(controls.target)
-    .addScaledVector(dir, framedDistance(dir, config.points(), config.target));
+    .addScaledVector(
+      dir,
+      framedDistance(dir, config.points(), config.target) * (config.scale ?? 1)
+    );
 });
 
 let first = true;
@@ -1322,5 +1591,17 @@ renderer.setAnimationLoop(() => {
 });
 
 if (new URLSearchParams(window.location.search).has("debug")) {
-  window.__khet = { camera, controls, renderer, scene, FIELD, NEIGHBOURS, setView };
+  window.__khet = {
+    camera,
+    controls,
+    renderer,
+    scene,
+    FIELD,
+    NEIGHBOURS,
+    setView,
+    house,
+    get view() {
+      return view;
+    },
+  };
 }
