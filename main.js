@@ -128,6 +128,13 @@ const clockSeconds = (iso) => {
   return h * 3600 + m * 60;
 };
 
+/* Local clock time from an Open-Meteo ISO string, in 12-hour form. */
+function formatClock(iso) {
+  const [h, m] = iso.slice(11, 16).split(":").map(Number);
+  const hour = h % 12 || 12;
+  return `${hour}:${String(m).padStart(2, "0")} ${h >= 12 ? "PM" : "AM"}`;
+}
+
 /* Seconds since local midnight at the field, not in the visitor's timezone. */
 function farmSeconds(utcOffset) {
   const t = Date.now() / 1000 + utcOffset;
@@ -239,13 +246,13 @@ function renderWeather(data) {
   const set = daily.sunset?.[0];
   weatherSun.hidden = !(rise && set);
   if (rise && set) {
-    sunriseEl.textContent = rise.slice(11, 16);
-    sunsetEl.textContent = set.slice(11, 16);
+    sunriseEl.textContent = formatClock(rise);
+    sunsetEl.textContent = formatClock(set);
     sunriseEl.title = "Sunrise";
     sunsetEl.title = "Sunset";
     weatherSun.setAttribute(
       "aria-label",
-      `Sun path today: sunrise ${rise.slice(11, 16)}, sunset ${set.slice(11, 16)}`,
+      `Sun path today: sunrise ${formatClock(rise)}, sunset ${formatClock(set)}`,
     );
     daylight = {
       sunrise: clockSeconds(rise),
@@ -255,7 +262,7 @@ function renderWeather(data) {
     placeSun(farmSeconds(daylight.offset));
   }
 
-  weatherEl.title = `Feels like ${Math.round(current.apparent_temperature)}°C · ${Math.round(current.relative_humidity_2m)}% humidity · ${Math.round(current.wind_speed_10m)} km/h wind · updated ${current.time.slice(11, 16)}`;
+  weatherEl.title = `Feels like ${Math.round(current.apparent_temperature)}°C · ${Math.round(current.relative_humidity_2m)}% humidity · ${Math.round(current.wind_speed_10m)} km/h wind · updated ${formatClock(current.time)}`;
 }
 
 async function refreshWeather() {
@@ -457,6 +464,135 @@ function roadTexture() {
   return texture;
 }
 
+/* Packed earth for the 3 ft track: a lighter walked-in centre, darker edges. */
+function trackTexture() {
+  const size = 512;
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext("2d");
+  const rand = mulberry32(11);
+
+  ctx.fillStyle = "#c8b494";
+  ctx.fillRect(0, 0, size, size);
+
+  const grains = ["#b7a17f", "#d7c5a4", "#a68f6c", "#e0d2b6", "#bfa77f"];
+  for (let i = 0; i < 9000; i += 1) {
+    const x = rand() * size;
+    const y = rand() * size;
+    const r = 0.5 + rand() * 1.8;
+    ctx.globalAlpha = 0.1 + rand() * 0.28;
+    ctx.fillStyle = grains[Math.floor(rand() * grains.length)];
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  /* u runs across the track, so this band sits down its middle. */
+  const centre = ctx.createLinearGradient(size * 0.2, 0, size * 0.8, 0);
+  centre.addColorStop(0, "rgba(226, 213, 186, 0)");
+  centre.addColorStop(0.5, "rgba(226, 213, 186, 0.34)");
+  centre.addColorStop(1, "rgba(226, 213, 186, 0)");
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = centre;
+  ctx.fillRect(0, 0, size, size);
+
+  const edge = (from, to) => {
+    const gradient = ctx.createLinearGradient(from, 0, to, 0);
+    gradient.addColorStop(0, "rgba(122, 104, 76, 0.42)");
+    gradient.addColorStop(1, "rgba(122, 104, 76, 0)");
+    ctx.fillStyle = gradient;
+    ctx.fillRect(Math.min(from, to), 0, Math.abs(to - from), size);
+  };
+  edge(0, size * 0.08);
+  edge(size, size * 0.92);
+
+  for (let i = 0; i < 90; i += 1) {
+    const x = rand() * size;
+    const y = rand() * size;
+    ctx.globalAlpha = 0.18 + rand() * 0.2;
+    ctx.fillStyle = rand() > 0.5 ? "#8f7d60" : "#e4d8c1";
+    ctx.beginPath();
+    ctx.ellipse(x, y, 1 + rand() * 2.4, 1 + rand() * 1.6, rand() * Math.PI, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.globalAlpha = 1;
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.wrapS = THREE.ClampToEdgeWrapping;
+  texture.wrapT = THREE.RepeatWrapping;
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  return texture;
+}
+
+/* Pond water: layered teal, soft ripple bands, small sun glints and a darker
+   edge so the middle reads as deeper. */
+function pondTexture() {
+  const size = 512;
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext("2d");
+  const rand = mulberry32(41);
+
+  const base = ctx.createLinearGradient(0, 0, size, size);
+  base.addColorStop(0, "#6b9a96");
+  base.addColorStop(0.45, "#4f8792");
+  base.addColorStop(1, "#3c6f80");
+  ctx.fillStyle = base;
+  ctx.fillRect(0, 0, size, size);
+
+  for (let i = 0; i < 22; i += 1) {
+    const y = rand() * size;
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    for (let x = 0; x <= size; x += 32) {
+      ctx.lineTo(x, y + Math.sin((x / size) * Math.PI * 4 + i) * (4 + rand() * 5));
+    }
+    ctx.strokeStyle = i % 2 ? "rgba(190, 226, 222, 0.08)" : "rgba(22, 70, 84, 0.1)";
+    ctx.lineWidth = 1 + rand() * 2.4;
+    ctx.stroke();
+  }
+
+  for (let i = 0; i < 180; i += 1) {
+    ctx.globalAlpha = 0.04 + rand() * 0.16;
+    ctx.fillStyle = "#edf9f4";
+    ctx.beginPath();
+    ctx.ellipse(
+      rand() * size,
+      rand() * size,
+      0.8 + rand() * 2.4,
+      0.4 + rand() * 1.1,
+      rand() * Math.PI,
+      0,
+      Math.PI * 2
+    );
+    ctx.fill();
+  }
+
+  ctx.globalAlpha = 1;
+  const vignette = ctx.createRadialGradient(
+    size / 2,
+    size / 2,
+    size * 0.24,
+    size / 2,
+    size / 2,
+    size * 0.72
+  );
+  vignette.addColorStop(0, "rgba(0, 0, 0, 0)");
+  vignette.addColorStop(1, "rgba(12, 48, 60, 0.38)");
+  ctx.fillStyle = vignette;
+  ctx.fillRect(0, 0, size, size);
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.wrapS = THREE.ClampToEdgeWrapping;
+  texture.wrapT = THREE.ClampToEdgeWrapping;
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  return texture;
+}
+
 /* -------------------------------------------------------------------------- */
 /*  The field                                                                 */
 /* -------------------------------------------------------------------------- */
@@ -506,22 +642,56 @@ const boundaryLine = new THREE.Line(
 );
 fieldGroup.add(boundaryLine);
 
-/* Pond — a flat plane on the field surface with a drawn edge. */
+/* Pond — water with a stone edge, a lily-pad corner and a few reeds. */
+const POND_RIM = FIELD.pond.map(([x, z]) => ({ x, z }));
+
 const pondGeometry = new THREE.ShapeGeometry(shapeFrom(FIELD.pond));
 pondGeometry.rotateX(-Math.PI / 2);
+
+/* ShapeGeometry keeps raw coordinates as UVs; remap them to 0..1 so the water
+   texture spans the pond exactly once. */
+{
+  const position = pondGeometry.getAttribute("position");
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let minZ = Infinity;
+  let maxZ = -Infinity;
+  for (let i = 0; i < position.count; i += 1) {
+    minX = Math.min(minX, position.getX(i));
+    maxX = Math.max(maxX, position.getX(i));
+    minZ = Math.min(minZ, position.getZ(i));
+    maxZ = Math.max(maxZ, position.getZ(i));
+  }
+  const uv = [];
+  for (let i = 0; i < position.count; i += 1) {
+    uv.push(
+      (position.getX(i) - minX) / (maxX - minX),
+      (position.getZ(i) - minZ) / (maxZ - minZ)
+    );
+  }
+  pondGeometry.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+}
+
 const pond = new THREE.Mesh(
   pondGeometry,
-  new THREE.MeshStandardMaterial({ color: 0x6f9dab, roughness: 0.22, metalness: 0.03 })
+  new THREE.MeshStandardMaterial({
+    map: pondTexture(),
+    color: 0xffffff,
+    roughness: 0.18,
+    metalness: 0.15,
+    transparent: true,
+    opacity: 0.96,
+  })
 );
-pond.position.y = 0.015;
+pond.position.y = 0.02;
 pond.receiveShadow = true;
 fieldGroup.add(pond);
 
-const rimPoints = FIELD.pond.map(([x, z]) => new THREE.Vector3(x, 0.028, z));
+const rimPoints = FIELD.pond.map(([x, z]) => new THREE.Vector3(x, 0.034, z));
 rimPoints.push(rimPoints[0].clone());
 const pondRim = new THREE.Line(
   new THREE.BufferGeometry().setFromPoints(rimPoints),
-  new THREE.LineBasicMaterial({ color: 0x5d8791, transparent: true, opacity: 0.55 })
+  new THREE.LineBasicMaterial({ color: 0x406e74, transparent: true, opacity: 0.5 })
 );
 fieldGroup.add(pondRim);
 
@@ -572,6 +742,277 @@ function instancedBars(bars, material) {
   mesh.receiveShadow = true;
   return mesh;
 }
+
+/* -------------------------------------------------------------------------- */
+/*  Pond edge — a 1.5 ft stone boundary with a low fence and a small gate     */
+/* -------------------------------------------------------------------------- */
+
+const POND_WALL_H = 1.5 * 0.3048; // 0.457 m
+const POND_WALL_T = 0.2;
+const POND_FENCE_H = 0.52;
+const POND_POST = 0.06;
+const POND_RAIL = 0.035;
+
+/* Outward normals from the ring's winding, so the pond's distance from the
+   origin cannot flip them. */
+function pondRingNormals(ring) {
+  const n = ring.length;
+  let area = 0;
+  for (let i = 0; i < n; i += 1) {
+    const a = ring[i];
+    const b = ring[(i + 1) % n];
+    area += a.x * b.z - b.x * a.z;
+  }
+  const clockwise = area < 0;
+  return ring.map((p, i) => {
+    const a = ring[(i - 1 + n) % n];
+    const b = ring[(i + 1) % n];
+    let tx = b.x - a.x;
+    let tz = b.z - a.z;
+    const len = Math.hypot(tx, tz) || 1;
+    tx /= len;
+    tz /= len;
+    return clockwise ? { x: -tz, z: tx } : { x: tz, z: -tx };
+  });
+}
+
+const pondNormals = pondRingNormals(POND_RIM);
+const wallOuter = POND_RIM.map((p, i) => ({
+  x: p.x + (pondNormals[i].x * POND_WALL_T) / 2,
+  z: p.z + (pondNormals[i].z * POND_WALL_T) / 2,
+}));
+const wallInner = POND_RIM.map((p, i) => ({
+  x: p.x - (pondNormals[i].x * POND_WALL_T) / 2,
+  z: p.z - (pondNormals[i].z * POND_WALL_T) / 2,
+}));
+
+/* A closed stone wall: top, outer face and inner face. */
+function pondWallGeometry(outer, inner, height) {
+  const n = outer.length;
+  const positions = [];
+  const indices = [];
+  outer.forEach((p, i) => {
+    const q = inner[i];
+    positions.push(p.x, 0, p.z, p.x, height, p.z, q.x, height, q.z, q.x, 0, q.z);
+  });
+  for (let i = 0; i < n; i += 1) {
+    const a = i * 4;
+    const b = ((i + 1) % n) * 4;
+    indices.push(a + 1, b + 1, b + 2, a + 1, b + 2, a + 2);
+    indices.push(a, b, b + 1, a, b + 1, a + 1);
+    indices.push(a + 2, b + 2, b + 3, a + 2, b + 3, a + 3);
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setIndex(indices);
+  const flat = geometry.toNonIndexed();
+  flat.computeVertexNormals();
+  return flat;
+}
+
+/* A flat closed band, used for the wall's cap course. */
+function pondBandGeometry(outer, inner, y) {
+  const n = outer.length;
+  const positions = [];
+  const indices = [];
+  outer.forEach((p, i) => {
+    const q = inner[i];
+    positions.push(p.x, y, p.z, q.x, y, q.z);
+  });
+  for (let i = 0; i < n; i += 1) {
+    const a = i * 2;
+    const b = ((i + 1) % n) * 2;
+    indices.push(a, b, b + 1, a, b + 1, a + 1);
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setIndex(indices);
+  const flat = geometry.toNonIndexed();
+  flat.computeVertexNormals();
+  return flat;
+}
+
+const pondStone = new THREE.MeshStandardMaterial({
+  color: 0xcfc2a6,
+  roughness: 0.94,
+  side: THREE.DoubleSide,
+});
+const pondWall = new THREE.Mesh(
+  pondWallGeometry(wallOuter, wallInner, POND_WALL_H),
+  pondStone
+);
+pondWall.castShadow = true;
+pondWall.receiveShadow = true;
+fieldGroup.add(pondWall);
+
+const capOuter = POND_RIM.map((p, i) => ({
+  x: p.x + pondNormals[i].x * (POND_WALL_T / 2 + 0.035),
+  z: p.z + pondNormals[i].z * (POND_WALL_T / 2 + 0.035),
+}));
+const capInner = POND_RIM.map((p, i) => ({
+  x: p.x - pondNormals[i].x * (POND_WALL_T / 2 + 0.035),
+  z: p.z - pondNormals[i].z * (POND_WALL_T / 2 + 0.035),
+}));
+const pondCap = new THREE.Mesh(
+  pondBandGeometry(capOuter, capInner, POND_WALL_H + 0.015),
+  new THREE.MeshStandardMaterial({
+    color: 0xe1d6bd,
+    roughness: 0.86,
+    side: THREE.DoubleSide,
+  })
+);
+pondCap.receiveShadow = true;
+fieldGroup.add(pondCap);
+
+/* Fence: posts, two rails and thin balusters on the wall, with a small gate
+   just in from the south-east corner. */
+const pondRun = [0];
+for (let i = 1; i <= POND_RIM.length; i += 1) {
+  const a = POND_RIM[i - 1];
+  const b = POND_RIM[i % POND_RIM.length];
+  pondRun.push(pondRun[i - 1] + Math.hypot(b.x - a.x, b.z - a.z));
+}
+const pondPerimeter = pondRun[POND_RIM.length];
+const gateCentre = pondRun[1] + 1.25;
+const gateHalf = 0.5;
+
+function pondPointAt(distance) {
+  const d = ((distance % pondPerimeter) + pondPerimeter) % pondPerimeter;
+  let i = 0;
+  while (i < POND_RIM.length - 1 && pondRun[i + 1] <= d) i += 1;
+  const a = POND_RIM[i];
+  const b = POND_RIM[(i + 1) % POND_RIM.length];
+  const run = pondRun[i + 1] - pondRun[i] || 1;
+  const t = (d - pondRun[i]) / run;
+  return {
+    x: a.x + (b.x - a.x) * t,
+    z: a.z + (b.z - a.z) * t,
+    rot: Math.atan2(-(b.z - a.z), b.x - a.x),
+  };
+}
+
+const inGate = (s) => {
+  const half = pondPerimeter / 2;
+  const delta = (((s - gateCentre + half) % pondPerimeter) + pondPerimeter) % pondPerimeter - half;
+  return Math.abs(delta) < gateHalf + 0.02;
+};
+
+const pondMetal = new THREE.MeshStandardMaterial({
+  color: 0x2f3a36,
+  roughness: 0.48,
+  metalness: 0.45,
+});
+const pondFenceBars = [];
+
+/* Posts, including a pair framing the gate. */
+for (let i = 0; i < POND_RIM.length; i += 1) {
+  const start = pondRun[i];
+  const end = pondRun[i + 1];
+  const count = Math.max(1, Math.round((end - start) / 1.7));
+  for (let k = 0; k < count; k += 1) {
+    const s = start + ((end - start) * k) / count;
+    if (inGate(s)) continue;
+    const p = pondPointAt(s);
+    pondFenceBars.push({
+      x: p.x,
+      y: POND_WALL_H + POND_FENCE_H / 2,
+      z: p.z,
+      sx: POND_POST,
+      sy: POND_FENCE_H,
+      sz: POND_POST,
+    });
+  }
+}
+[gateCentre - gateHalf, gateCentre + gateHalf].forEach((s) => {
+  const p = pondPointAt(s);
+  pondFenceBars.push({
+    x: p.x,
+    y: POND_WALL_H + POND_FENCE_H / 2,
+    z: p.z,
+    sx: POND_POST,
+    sy: POND_FENCE_H,
+    sz: POND_POST,
+  });
+});
+
+/* Two rails per edge, broken at the gate. */
+for (let i = 0; i < POND_RIM.length; i += 1) {
+  const start = pondRun[i];
+  const end = pondRun[i + 1];
+  const gateStart = gateCentre - gateHalf;
+  const gateEnd = gateCentre + gateHalf;
+  const pieces = [];
+  if (gateStart < end && gateEnd > start) {
+    if (gateStart > start) pieces.push([start, Math.min(gateStart, end)]);
+    if (gateEnd < end) pieces.push([Math.max(gateEnd, start), end]);
+  } else {
+    pieces.push([start, end]);
+  }
+  pieces.forEach(([a, b]) => {
+    if (b - a < 0.08) return;
+    const p = pondPointAt((a + b) / 2);
+    [POND_WALL_H + 0.16, POND_WALL_H + 0.42].forEach((y) => {
+      pondFenceBars.push({
+        x: p.x,
+        y,
+        z: p.z,
+        sx: b - a,
+        sy: POND_RAIL,
+        sz: POND_RAIL,
+        rot: p.rot,
+      });
+    });
+  });
+}
+
+/* Balusters every 0.24 m, absent across the gate. */
+for (let i = 0; i < POND_RIM.length; i += 1) {
+  const start = pondRun[i];
+  const end = pondRun[i + 1];
+  const count = Math.max(1, Math.round((end - start) / 0.24));
+  for (let k = 0; k < count; k += 1) {
+    const s = start + ((end - start) * k) / count;
+    if (inGate(s)) continue;
+    const p = pondPointAt(s);
+    pondFenceBars.push({
+      x: p.x,
+      y: POND_WALL_H + 0.27,
+      z: p.z,
+      sx: 0.018,
+      sy: 0.3,
+      sz: 0.018,
+    });
+  }
+}
+
+fieldGroup.add(instancedBars(pondFenceBars, pondMetal));
+
+/* The small gate, hinged on the south edge and swung open toward the field. */
+const gateHinge = pondPointAt(gateCentre - gateHalf);
+const gateLeaf = new THREE.Group();
+gateLeaf.position.set(gateHinge.x, 0, gateHinge.z);
+gateLeaf.rotation.y = gateHinge.rot - 0.95;
+
+const gateWidth = gateHalf * 2;
+const pondGateBars = [
+  { x: gateWidth / 2, y: POND_WALL_H + 0.5, z: 0, sx: gateWidth, sy: 0.045, sz: 0.045 },
+  { x: gateWidth / 2, y: POND_WALL_H + 0.14, z: 0, sx: gateWidth, sy: 0.04, sz: 0.04 },
+];
+[0.02, gateWidth - 0.02].forEach((x) => {
+  pondGateBars.push({ x, y: POND_WALL_H + 0.32, z: 0, sx: 0.05, sy: 0.42, sz: 0.05 });
+});
+for (let k = 1; k < 5; k += 1) {
+  pondGateBars.push({
+    x: (gateWidth * k) / 5,
+    y: POND_WALL_H + 0.32,
+    z: 0,
+    sx: 0.018,
+    sy: 0.34,
+    sz: 0.018,
+  });
+}
+gateLeaf.add(instancedBars(pondGateBars, pondMetal));
+fieldGroup.add(gateLeaf);
 
 /* Fence: the boundary, stepped inward, split open at the gate. */
 const fenceRing = offsetPolyline(FIELD_RING, FENCE_INSET, { closed: true, outward: false });
@@ -716,6 +1157,8 @@ const FT = 0.3048;
 const BUILDING_L = 36 * FT;
 const BUILDING_W = 12 * FT;
 const BUILDING_TOP = 7.05;
+/* Compacted parking pad on the field side, in the house's local frame. */
+const PARKING = { x: 3.8, z: 5.2, w: 7.4, d: 4.4 };
 
 const seA = FIELD_RING[1];
 const seB = FIELD_RING[2];
@@ -1017,6 +1460,109 @@ function villageRoom() {
     box(0.08, 0.44, 0.34, 1.55 + dx, gymY + 0.22, -1.18, metal);
   });
 
+  /* Parking pad and vehicles on the field side, clear of the stair and door. */
+  const earth = new THREE.MeshStandardMaterial({ color: 0xcbb894, roughness: 1 });
+  box(PARKING.w, 0.05, PARKING.d, PARKING.x, 0.025, PARKING.z, earth);
+
+  const carPaint = new THREE.MeshStandardMaterial({
+    color: 0x4f6f84,
+    roughness: 0.42,
+    metalness: 0.3,
+  });
+  const tyre = new THREE.MeshStandardMaterial({ color: 0x191a19, roughness: 0.9 });
+  const chrome = new THREE.MeshStandardMaterial({
+    color: 0xc9ced1,
+    roughness: 0.32,
+    metalness: 0.75,
+  });
+  const lamp = new THREE.MeshStandardMaterial({
+    color: 0xfff4d6,
+    emissive: 0xffe6a8,
+    emissiveIntensity: 0.5,
+  });
+  const tail = new THREE.MeshStandardMaterial({
+    color: 0x8d2b22,
+    emissive: 0x4a0f0a,
+    emissiveIntensity: 0.4,
+  });
+  const seat = new THREE.MeshStandardMaterial({ color: 0x2b2d2c, roughness: 0.8 });
+
+  const car = new THREE.Group();
+  car.position.set(4.5, 0, 4.9);
+  group.add(car);
+
+  const carBox = (sx, sy, sz, x, y, z, material, parent = car) => {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), material);
+    mesh.position.set(x, y, z);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    parent.add(mesh);
+    return mesh;
+  };
+
+  /* Low-slung body, glass cabin, roof, bonnet and boot. */
+  carBox(3.9, 0.44, 1.68, 0, 0.55, 0, carPaint);
+  carBox(3.6, 0.34, 1.74, 0, 0.83, 0, carPaint);
+  carBox(1.86, 0.48, 1.5, -0.3, 1.16, 0, glass);
+  carBox(1.7, 0.1, 1.46, -0.32, 1.43, 0, carPaint);
+  carBox(1.25, 0.14, 1.6, 1.45, 0.94, 0, carPaint);
+  carBox(1.05, 0.14, 1.6, -1.5, 0.94, 0, carPaint);
+
+  [[1.25, 0.83], [-1.35, 0.83], [1.25, -0.83], [-1.35, -0.83]].forEach(([x, z]) => {
+    const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.31, 0.31, 0.22, 14), tyre);
+    wheel.rotation.x = Math.PI / 2;
+    wheel.position.set(x, 0.31, z);
+    wheel.castShadow = true;
+    car.add(wheel);
+
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.24, 10), chrome);
+    hub.rotation.x = Math.PI / 2;
+    hub.position.set(x, 0.31, z);
+    car.add(hub);
+  });
+
+  [0.55, -0.55].forEach((z) => {
+    carBox(0.07, 0.18, 0.34, 1.97, 0.72, z, lamp);
+    carBox(0.07, 0.16, 0.3, -1.97, 0.72, z, tail);
+  });
+  carBox(0.14, 0.1, 1.72, 1.98, 0.45, 0, chrome);
+  carBox(0.14, 0.1, 1.72, -1.98, 0.45, 0, chrome);
+
+  /* Motorcycle, angled beside the car. */
+  const bike = new THREE.Group();
+  bike.position.set(1.3, 0, 5.2);
+  bike.rotation.y = -1.2;
+  group.add(bike);
+
+  [[0.78], [-0.78]].forEach(([x]) => {
+    const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.1, 14), tyre);
+    wheel.rotation.x = Math.PI / 2;
+    wheel.position.set(x, 0.32, 0);
+    wheel.castShadow = true;
+    bike.add(wheel);
+
+    const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.12, 10), chrome);
+    rim.rotation.x = Math.PI / 2;
+    rim.position.set(x, 0.32, 0);
+    bike.add(rim);
+  });
+
+  carBox(1.15, 0.07, 0.07, 0, 0.62, 0, metal, bike);
+  carBox(0.62, 0.26, 0.28, 0.06, 0.8, 0, carPaint, bike);
+  carBox(0.52, 0.1, 0.24, -0.32, 0.85, 0, seat, bike);
+  carBox(0.7, 0.06, 0.06, -0.12, 0.45, 0.17, chrome, bike);
+
+  const fork = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.72, 8), chrome);
+  fork.position.set(0.62, 0.66, 0);
+  fork.rotation.z = 0.34;
+  bike.add(fork);
+
+  carBox(0.05, 0.05, 0.58, 0.56, 1.0, 0, chrome, bike);
+  const headlight = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.08, 10), lamp);
+  headlight.rotation.z = Math.PI / 2;
+  headlight.position.set(0.64, 0.97, 0);
+  bike.add(headlight);
+
   group.add(instancedBars(trimBars, trim));
   return group;
 }
@@ -1142,6 +1688,349 @@ NEIGHBOURS.road.bands.forEach((band) => {
 const apronInner = offsetFromBoundary(gateOnFence, southOut, 0.02);
 const apronOuter = offsetFromBoundary(gateOnFence, southOut, 1.6);
 fieldGroup.add(ribbonMesh(apronInner, apronOuter, 4.3, 0.014, roadMaterial));
+
+/* -------------------------------------------------------------------------- */
+/*  Running track — 3 ft of packed earth, a 3 ft tree strip inside the fence  */
+/* -------------------------------------------------------------------------- */
+
+/* Layout from the boundary inward: fence 0.45 m, tree strip 3 ft, track 3 ft.
+   So the track outer edge is 1.3644 m in and its inner edge 2.2788 m in. */
+const TREE_STRIP = 3 * FT;
+const TRACK_W = 3 * FT;
+const TRACK_OUTER_INSET = FENCE_INSET + TREE_STRIP;
+const TRACK_INNER_INSET = TRACK_OUTER_INSET + TRACK_W;
+const TRACK_CENTER_INSET = TRACK_OUTER_INSET + TRACK_W / 2;
+/* Outward step from the track centreline to the middle of the tree strip. */
+const TREE_LINE_OFFSET = TRACK_W / 2 + TREE_STRIP / 2;
+
+/* Fillet mitred vertices with a quadratic arc. Each fillet is capped at 45% of
+   the two edges it joins, so short edges cannot fold one corner into the next.
+   With `outerOnly`, inner (reflex) corners keep their true offset point: any
+   rounding there would pull the track toward the boundary. */
+function roundedPolyline(points, radius, outerOnly = false) {
+  const n = points.length;
+  let area = 0;
+  for (let i = 0; i < n; i += 1) {
+    const a = points[i];
+    const b = points[(i + 1) % n];
+    area += a.x * b.z - b.x * a.z;
+  }
+  const clockwise = area < 0;
+  const out = [];
+  for (let i = 0; i < n; i += 1) {
+    const prev = points[(i - 1 + n) % n];
+    const cur = points[i];
+    const next = points[(i + 1) % n];
+    const inLen = Math.hypot(cur.x - prev.x, cur.z - prev.z);
+    const outLen = Math.hypot(next.x - cur.x, next.z - cur.z);
+    const inDir = { x: (cur.x - prev.x) / inLen, z: (cur.z - prev.z) / inLen };
+    const outDir = { x: (next.x - cur.x) / outLen, z: (next.z - cur.z) / outLen };
+    const cross = inDir.x * outDir.z - inDir.z * outDir.x;
+    const convex = clockwise ? cross < 0 : cross > 0;
+    if (outerOnly && !convex) {
+      out.push(cur);
+      continue;
+    }
+    const r = Math.min(radius, inLen * 0.45, outLen * 0.45);
+    const a = { x: cur.x - inDir.x * r, z: cur.z - inDir.z * r };
+    const b = { x: cur.x + outDir.x * r, z: cur.z + outDir.z * r };
+    const turn = Math.acos(
+      Math.max(-1, Math.min(1, inDir.x * outDir.x + inDir.z * outDir.z))
+    );
+    const steps = Math.max(2, Math.ceil(turn / 0.14));
+    for (let k = 0; k <= steps; k += 1) {
+      const t = k / steps;
+      const u = 1 - t;
+      out.push({
+        x: u * u * a.x + 2 * u * t * cur.x + t * t * b.x,
+        z: u * u * a.z + 2 * u * t * cur.z + t * t * b.z,
+      });
+    }
+  }
+  return out;
+}
+
+/* Evenly spaced points around a closed polyline, with their arc length. */
+function resampleClosed(points, step) {
+  const n = points.length;
+  const segments = [];
+  let total = 0;
+  for (let i = 0; i < n; i += 1) {
+    const a = points[i];
+    const b = points[(i + 1) % n];
+    const length = Math.hypot(b.x - a.x, b.z - a.z);
+    segments.push({ a, b, length, start: total });
+    total += length;
+  }
+
+  const count = Math.max(8, Math.round(total / step));
+  const spacing = total / count;
+  const out = [];
+  let cursor = 0;
+  for (let i = 0; i < count; i += 1) {
+    const distance = i * spacing;
+    while (cursor < segments.length - 1 && segments[cursor].start + segments[cursor].length < distance) {
+      cursor += 1;
+    }
+    const segment = segments[cursor];
+    const t = (distance - segment.start) / segment.length;
+    out.push(lerpPoint(segment.a, segment.b, t));
+  }
+  return { points: out, total, spacing };
+}
+
+/* Normals pointing away from the field at every resampled point. The winding
+   decides the sign; a centroid test would flip on the field's notches. */
+function closedNormals(points) {
+  const n = points.length;
+  let area = 0;
+  for (let i = 0; i < n; i += 1) {
+    const a = points[i];
+    const b = points[(i + 1) % n];
+    area += a.x * b.z - b.x * a.z;
+  }
+  const clockwise = area < 0;
+  return points.map((p, i) => {
+    const a = points[(i - 1 + n) % n];
+    const b = points[(i + 1) % n];
+    let tx = b.x - a.x;
+    let tz = b.z - a.z;
+    const len = Math.hypot(tx, tz) || 1;
+    tx /= len;
+    tz /= len;
+    return clockwise
+      ? { x: -tz, z: tx }
+      : { x: tz, z: -tx };
+  });
+}
+
+const trackCentre = resampleClosed(
+  roundedPolyline(
+    offsetPolyline(FIELD_RING, TRACK_CENTER_INSET, { closed: true, outward: false }),
+    3,
+    true
+  ),
+  0.5
+);
+const trackNormals = closedNormals(trackCentre.points);
+
+/* Frame at an arc distance around the loop: point, outward normal, distance. */
+function trackFrameAt(distance) {
+  const total = trackCentre.total;
+  const s = ((distance % total) + total) % total;
+  const n = trackCentre.points.length;
+  const i = Math.floor(s / trackCentre.spacing) % n;
+  const t = (s - i * trackCentre.spacing) / trackCentre.spacing;
+  const a = trackCentre.points[i];
+  const b = trackCentre.points[(i + 1) % n];
+  const na = trackNormals[i];
+  const nb = trackNormals[(i + 1) % n];
+  let nx = na.x + (nb.x - na.x) * t;
+  let nz = na.z + (nb.z - na.z) * t;
+  const len = Math.hypot(nx, nz) || 1;
+  nx /= len;
+  nz /= len;
+  return {
+    point: lerpPoint(a, b, t),
+    normal: { x: nx, z: nz },
+    s,
+  };
+}
+
+/* The break is centred on the nearest point of the rounded centreline to the
+   house, not on the south edge where the boundary happens to start. */
+let houseNearest = 0;
+let houseNearestS = 0;
+trackCentre.points.forEach((p, i) => {
+  const d = Math.hypot(p.x - ROOM_POSITION.x, p.z - ROOM_POSITION.z);
+  if (i === 0 || d < houseNearest) {
+    houseNearest = d;
+    houseNearestS = i * trackCentre.spacing;
+  }
+});
+
+const HOUSE_GAP_HALF = BUILDING_L / 2 + 0.21 + 0.8;
+const gapStart = houseNearestS - HOUSE_GAP_HALF;
+const gapEnd = houseNearestS + HOUSE_GAP_HALF;
+const openLength =
+  (((gapStart - gapEnd) % trackCentre.total) + trackCentre.total) % trackCentre.total;
+
+const trackFrames = [];
+const trackSteps = Math.max(2, Math.round(openLength / 0.5));
+for (let k = 0; k <= trackSteps; k += 1) {
+  const s = openLength * (k / trackSteps);
+  const frame = trackFrameAt(gapEnd + s);
+  const half = TRACK_W / 2;
+  trackFrames.push({
+    outer: {
+      x: frame.point.x + frame.normal.x * half,
+      z: frame.point.z + frame.normal.z * half,
+    },
+    inner: {
+      x: frame.point.x - frame.normal.x * half,
+      z: frame.point.z - frame.normal.z * half,
+    },
+    s,
+  });
+}
+
+const trackPositions = [];
+const trackUvs = [];
+const trackIndices = [];
+const trackVScale = 1 / (TRACK_W * 2);
+
+trackFrames.slice(0, -1).forEach((f, k) => {
+  const g = trackFrames[k + 1];
+  const segLen = Math.hypot(g.inner.x - f.inner.x, g.inner.z - f.inner.z);
+  const o = trackPositions.length / 3;
+  const va = f.s * trackVScale;
+  const vb = (f.s + segLen) * trackVScale;
+  trackPositions.push(
+    f.inner.x, 0.017, f.inner.z,
+    f.outer.x, 0.017, f.outer.z,
+    g.outer.x, 0.017, g.outer.z,
+    g.inner.x, 0.017, g.inner.z
+  );
+  trackUvs.push(0, va, 1, va, 1, vb, 0, vb);
+  trackIndices.push(o, o + 1, o + 2, o, o + 2, o + 3);
+});
+
+const trackGeometry = new THREE.BufferGeometry();
+trackGeometry.setAttribute("position", new THREE.Float32BufferAttribute(trackPositions, 3));
+trackGeometry.setAttribute("uv", new THREE.Float32BufferAttribute(trackUvs, 2));
+trackGeometry.setIndex(trackIndices);
+trackGeometry.computeVertexNormals();
+
+/* The boundary ring is wound clockwise, so confirm the strip faces up. */
+const trackNormalAttr = trackGeometry.getAttribute("normal");
+if (trackNormalAttr.getY(0) < 0) {
+  for (let i = 0; i < trackIndices.length; i += 3) {
+    const mid = trackIndices[i + 1];
+    trackIndices[i + 1] = trackIndices[i + 2];
+    trackIndices[i + 2] = mid;
+  }
+  trackGeometry.setIndex(trackIndices);
+  trackGeometry.computeVertexNormals();
+}
+
+const trackMesh = new THREE.Mesh(
+  trackGeometry,
+  new THREE.MeshStandardMaterial({
+    map: trackTexture(),
+    roughness: 1,
+    metalness: 0,
+  })
+);
+trackMesh.receiveShadow = true;
+fieldGroup.add(trackMesh);
+
+/* -------------------------------------------------------------------------- */
+/*  Tree line — slim trees every 7 ft in the strip between fence and track     */
+/* -------------------------------------------------------------------------- */
+
+/* House local coordinates, so trees can be kept off the frontage and the
+   stair. Inverse of roomToWorld's rotation. */
+function worldToRoom(x, z) {
+  const dx = x - ROOM_POSITION.x;
+  const dz = z - ROOM_POSITION.z;
+  const cos = Math.cos(ROOM_YAW);
+  const sin = Math.sin(ROOM_YAW);
+  return { x: dx * cos - dz * sin, z: dx * sin + dz * cos };
+}
+
+const TREE_SPACING = 7 * FT;
+const TREE_CANOPY_R = 0.42;
+
+const treeSpots = [];
+const treeRng = mulberry32(29);
+for (let s = 0; s < trackCentre.total; s += TREE_SPACING) {
+  const frame = trackFrameAt(s);
+  const tree = {
+    x: frame.point.x + frame.normal.x * TREE_LINE_OFFSET,
+    z: frame.point.z + frame.normal.z * TREE_LINE_OFFSET,
+  };
+
+  /* Leave the gate opening and its approach clear. */
+  if (Math.hypot(tree.x - gateOnFence.x, tree.z - gateOnFence.z) < GATE_HALF + 1.3) {
+    continue;
+  }
+
+  /* Leave the house frontage (including the stair) clear. */
+  const local = worldToRoom(tree.x, tree.z);
+  if (
+    Math.abs(local.x) < BUILDING_L / 2 + 1.1 &&
+    local.z > -BUILDING_W / 2 - 1 &&
+    local.z < BUILDING_W / 2 + 2.4
+  ) {
+    continue;
+  }
+
+  treeSpots.push({
+    x: tree.x,
+    z: tree.z,
+    trunk: 0.72 + treeRng() * 0.22,
+    lean: (treeRng() - 0.5) * 0.06,
+    turn: treeRng() * Math.PI * 2,
+  });
+}
+
+const trunkGeometry = new THREE.CylinderGeometry(0.035, 0.055, 1, 6);
+trunkGeometry.translate(0, 0.5, 0);
+const coneGeometry = new THREE.ConeGeometry(TREE_CANOPY_R, 1, 7);
+coneGeometry.translate(0, 0.5, 0);
+
+const trunkMesh = new THREE.InstancedMesh(
+  trunkGeometry,
+  new THREE.MeshStandardMaterial({ color: 0x6b5740, roughness: 1 }),
+  treeSpots.length
+);
+const lowerCanopy = new THREE.InstancedMesh(
+  coneGeometry,
+  new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95 }),
+  treeSpots.length
+);
+const upperCanopy = new THREE.InstancedMesh(
+  coneGeometry,
+  new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95 }),
+  treeSpots.length
+);
+
+const treeDummy = new THREE.Object3D();
+const canopyColours = [0x4b6a3b, 0x587948, 0x426036, 0x627f4a];
+const canopyColour = new THREE.Color();
+treeSpots.forEach((tree, i) => {
+  treeDummy.position.set(tree.x, 0, tree.z);
+  treeDummy.rotation.set(tree.lean, tree.turn, 0);
+  treeDummy.scale.set(1, tree.trunk, 1);
+  treeDummy.updateMatrix();
+  trunkMesh.setMatrixAt(i, treeDummy.matrix);
+
+  const lowerHeight = 1.42 + (i % 3) * 0.08;
+  treeDummy.position.set(tree.x, tree.trunk * 0.62, tree.z);
+  treeDummy.rotation.set(tree.lean, tree.turn, 0);
+  treeDummy.scale.set(1, lowerHeight, 1);
+  treeDummy.updateMatrix();
+  lowerCanopy.setMatrixAt(i, treeDummy.matrix);
+  canopyColour.setHex(canopyColours[i % canopyColours.length]);
+  lowerCanopy.setColorAt(i, canopyColour);
+
+  const upperBase = tree.trunk * 0.62 + lowerHeight * 0.62;
+  treeDummy.position.set(tree.x, upperBase, tree.z);
+  treeDummy.rotation.set(tree.lean, tree.turn, 0);
+  treeDummy.scale.set(0.7, lowerHeight * 0.82, 0.7);
+  treeDummy.updateMatrix();
+  upperCanopy.setMatrixAt(i, treeDummy.matrix);
+  canopyColour.setHex(canopyColours[(i + 2) % canopyColours.length]);
+  upperCanopy.setColorAt(i, canopyColour);
+});
+
+[trunkMesh, lowerCanopy, upperCanopy].forEach((mesh) => {
+  mesh.instanceMatrix.needsUpdate = true;
+  if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  fieldGroup.add(mesh);
+});
 
 /* -------------------------------------------------------------------------- */
 /*  The uncle's fields — nine surveyed parcels drawn around the farm          */
@@ -1291,6 +2180,17 @@ function fitPoints() {
         const point = roomToWorld(lx, lz);
         points.push(point.clone(), new THREE.Vector3(point.x, BUILDING_TOP, point.z));
       });
+
+      /* Include the parking pad and vehicles in the farm framing. */
+      [
+        [PARKING.x - PARKING.w / 2, PARKING.z - PARKING.d / 2],
+        [PARKING.x + PARKING.w / 2, PARKING.z - PARKING.d / 2],
+        [PARKING.x + PARKING.w / 2, PARKING.z + PARKING.d / 2],
+        [PARKING.x - PARKING.w / 2, PARKING.z + PARKING.d / 2],
+      ].forEach(([lx, lz]) => {
+        const point = roomToWorld(lx, lz);
+        points.push(point.clone(), new THREE.Vector3(point.x, 1.5, point.z));
+      });
       return;
     }
 
@@ -1319,6 +2219,16 @@ function houseFitPoints() {
   const points = [];
   buildingCorners().forEach((corner) => {
     points.push(corner, new THREE.Vector3(corner.x, BUILDING_TOP, corner.z));
+  });
+  /* The close orbit also frames the parking pad and vehicles. */
+  [
+    [PARKING.x - PARKING.w / 2, PARKING.z - PARKING.d / 2],
+    [PARKING.x + PARKING.w / 2, PARKING.z - PARKING.d / 2],
+    [PARKING.x + PARKING.w / 2, PARKING.z + PARKING.d / 2],
+    [PARKING.x - PARKING.w / 2, PARKING.z + PARKING.d / 2],
+  ].forEach(([lx, lz]) => {
+    const point = roomToWorld(lx, lz);
+    points.push(point.clone(), new THREE.Vector3(point.x, 1.5, point.z));
   });
   return points;
 }
@@ -1586,7 +2496,12 @@ renderer.setAnimationLoop(() => {
   renderer.render(scene, camera);
   if (first) {
     first = false;
-    requestAnimationFrame(() => document.body.classList.add("ready"));
+    requestAnimationFrame(() => {
+      document.body.classList.add("ready");
+      /* If the "taking too long" message appeared, the scene is here now. */
+      const fallback = document.getElementById("fallback");
+      if (fallback) fallback.hidden = true;
+    });
   }
 });
 
@@ -1600,6 +2515,24 @@ if (new URLSearchParams(window.location.search).has("debug")) {
     NEIGHBOURS,
     setView,
     house,
+    track: {
+      mesh: trackMesh,
+      width: TRACK_W,
+      outerInset: TRACK_OUTER_INSET,
+      innerInset: TRACK_INNER_INSET,
+      gapStart,
+      gapEnd,
+      openLength,
+      treeCount: treeSpots.length,
+      trees: treeSpots,
+    },
+    houseLayout: {
+      position: ROOM_POSITION,
+      yaw: ROOM_YAW,
+      length: BUILDING_L,
+      width: BUILDING_W,
+      parking: PARKING,
+    },
     get view() {
       return view;
     },
