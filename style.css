@@ -8,8 +8,6 @@
 
 :root {
   --ink: #000;
-  --muted: #000;
-  --faint: #000;
   --rule: rgba(0, 0, 0, 0.14);
   --green: #6f8a5b;
   --pad: clamp(20px, 3.4vw, 46px);
@@ -132,14 +130,6 @@ h1 {
   letter-spacing: 0.005em;
 }
 
-.brand p {
-  margin: 9px 0 0;
-  font-size: 9.5px;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-
 .meta {
   display: flex;
   flex-direction: column;
@@ -147,16 +137,20 @@ h1 {
   gap: 16px;
 }
 
+.coords,
+.facts {
+  font-size: 9.5px;
+  letter-spacing: 0.19em;
+  text-transform: uppercase;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
 .coords {
   display: grid;
   gap: 5px;
   justify-items: end;
   padding-top: 4px;
-  font-size: 9.5px;
-  letter-spacing: 0.19em;
-  text-transform: uppercase;
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
 }
 
 /* Live weather: a small card centred on the top edge, with the sun riding its
@@ -167,8 +161,6 @@ h1 {
   left: 50%;
   z-index: 3;
   transform: translateX(-50%);
-  --muted: #000;
-  --faint: #000;
   display: grid;
   gap: 4px;
   justify-items: center;
@@ -180,7 +172,7 @@ h1 {
   background: rgba(255, 255, 255, 0.76);
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
-  color: var(--muted);
+  color: var(--ink);
   font-size: 7.5px;
   letter-spacing: 0.13em;
   text-transform: uppercase;
@@ -255,7 +247,7 @@ body.ready .weather {
   padding: 0 3px;
   font-size: 7px;
   letter-spacing: 0.08em;
-  color: var(--faint);
+  color: var(--ink);
 }
 
 .weather-now {
@@ -269,7 +261,7 @@ body.ready .weather {
   display: inline-flex;
   width: 12px;
   height: 12px;
-  color: var(--muted);
+  color: var(--ink);
 }
 
 .weather-glyph svg {
@@ -282,7 +274,7 @@ body.ready .weather {
 }
 
 .weather-sep {
-  color: var(--faint);
+  color: var(--ink);
 }
 
 .weather-days {
@@ -306,7 +298,7 @@ body.ready .weather {
 
 .wd-day,
 .wd-low {
-  color: var(--faint);
+  color: var(--ink);
 }
 
 @keyframes sun-pulse {
@@ -322,7 +314,7 @@ body.ready .weather {
 .compass {
   width: 27px;
   height: 27px;
-  color: var(--muted);
+  color: var(--ink);
   opacity: 0.85;
   overflow: visible;
 }
@@ -333,15 +325,10 @@ body.ready .weather {
 
 .facts {
   margin: 0;
-  font-size: 9.5px;
-  letter-spacing: 0.19em;
-  text-transform: uppercase;
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
 }
 
 .facts span {
-  color: var(--faint);
+  color: var(--ink);
   margin: 0 7px;
 }
 
@@ -374,13 +361,13 @@ body.ready .views {
   font-size: 9.5px;
   letter-spacing: 0.19em;
   text-transform: uppercase;
-  color: var(--faint);
+  color: var(--ink);
   cursor: pointer;
   transition: color 0.25s ease, border-color 0.25s ease;
 }
 
 .views button:hover {
-  color: var(--muted);
+  color: var(--ink);
 }
 
 .views button[aria-pressed="true"] {
@@ -403,7 +390,7 @@ body.ready .views {
   font-size: 9px;
   letter-spacing: 0.26em;
   text-transform: uppercase;
-  color: var(--faint);
+  color: var(--ink);
   pointer-events: none;
   opacity: 0;
   transition: opacity 1.2s ease 1.1s;
@@ -430,7 +417,7 @@ body.ready .hint {
   font-size: 12px;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--muted);
+  color: var(--ink);
 }
 
 .fallback[hidden] {

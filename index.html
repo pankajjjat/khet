@@ -110,10 +110,9 @@
         fallback.hidden = false;
       };
 
-      window.__khetShowFallback = show;
-      reload.addEventListener("click", () => window.location.reload());
       window.addEventListener("error", () => show());
       window.addEventListener("unhandledrejection", () => show());
+      reload.addEventListener("click", () => window.location.reload());
       window.setTimeout(() => {
         if (!document.body.classList.contains("ready")) {
           show("The 3D view is taking too long to start.");

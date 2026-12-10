@@ -2,9 +2,11 @@
 
 A single-screen, white page with a slow orbiting drone view of a 1.945 acre
 farm-house site. The boundary shape, pond, gate, fence line and village road are
-all derived from the surveyed KML — nothing is drawn by hand. The farm house is
-a 12 × 36 ft two-storey building with an external stair, an upper room and an
-open gym terrace.
+all derived from the surveyed KML — nothing is drawn by hand. Inside the field,
+a tree line and a 3 ft running track ring the boundary, the pond has a stone
+edge and a small gate, and a car and motorcycle wait on the pad in front of the
+house. The farm house is a 12 × 36 ft two-storey building with an external
+stair, an upper room and an open gym terrace.
 
 **Live:** <https://pankajjjat.github.io/khet/>
 

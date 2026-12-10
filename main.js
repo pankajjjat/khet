@@ -86,6 +86,29 @@ function lerpPoint(a, b, t) {
   return { x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t };
 }
 
+/* Outward unit normals for a closed ring. The winding decides the sign, so a
+   ring far from the origin cannot flip them. */
+function closedNormals(points) {
+  const n = points.length;
+  let area = 0;
+  for (let i = 0; i < n; i += 1) {
+    const a = points[i];
+    const b = points[(i + 1) % n];
+    area += a.x * b.z - b.x * a.z;
+  }
+  const clockwise = area < 0;
+  return points.map((p, i) => {
+    const a = points[(i - 1 + n) % n];
+    const b = points[(i + 1) % n];
+    let tx = b.x - a.x;
+    let tz = b.z - a.z;
+    const len = Math.hypot(tx, tz) || 1;
+    tx /= len;
+    tz /= len;
+    return clockwise ? { x: -tz, z: tx } : { x: tz, z: -tx };
+  });
+}
+
 /* -------------------------------------------------------------------------- */
 /*  Page text, always from the generated data                                 */
 /* -------------------------------------------------------------------------- */
@@ -123,14 +146,15 @@ const WEATHER_API = "https://api.open-meteo.com/v1/forecast";
 const WEATHER_REFRESH_MS = 10 * 60 * 1000;
 const SUN_TICK_MS = 30 * 1000;
 
+const timeParts = (iso) => iso.slice(11, 16).split(":").map(Number);
 const clockSeconds = (iso) => {
-  const [h, m] = iso.slice(11, 16).split(":").map(Number);
+  const [h, m] = timeParts(iso);
   return h * 3600 + m * 60;
 };
 
 /* Local clock time from an Open-Meteo ISO string, in 12-hour form. */
 function formatClock(iso) {
-  const [h, m] = iso.slice(11, 16).split(":").map(Number);
+  const [h, m] = timeParts(iso);
   const hour = h % 12 || 12;
   return `${hour}:${String(m).padStart(2, "0")} ${h >= 12 ? "PM" : "AM"}`;
 }
@@ -316,281 +340,256 @@ const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(32, window.innerWidth / window.innerHeight, 1, 2000);
 
 /* -------------------------------------------------------------------------- */
-/*  Grass texture — generated, so the page needs no image tiles               */
+/*  Surface textures — generated, so the page needs no image tiles             */
 /* -------------------------------------------------------------------------- */
 
-function grassTexture() {
-  const size = 512;
+/* Paint a square canvas and wrap it as an sRGB texture. The surfaces below
+   differ only in what they draw. */
+function paintedTexture(size, paint, { repeat, wrapS, wrapT } = {}) {
   const canvas = document.createElement("canvas");
   canvas.width = size;
   canvas.height = size;
-  const ctx = canvas.getContext("2d");
-  const rand = mulberry32(42);
-
-  ctx.fillStyle = "#7f9866";
-  ctx.fillRect(0, 0, size, size);
-
-  const blobs = ["#5f7a4c", "#8ba271", "#6f8959", "#94aa7b", "#59734a"];
-  for (let i = 0; i < 2200; i += 1) {
-    const x = rand() * size;
-    const y = rand() * size;
-    const r = 2 + rand() * 9;
-    ctx.globalAlpha = 0.02 + rand() * 0.05;
-    ctx.fillStyle = blobs[Math.floor(rand() * blobs.length)];
-    ctx.beginPath();
-    ctx.ellipse(x, y, r, r * (0.5 + rand() * 0.8), rand() * Math.PI, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  for (let i = 0; i < 14000; i += 1) {
-    const x = rand() * size;
-    const y = rand() * size;
-    ctx.globalAlpha = 0.02 + rand() * 0.05;
-    ctx.fillStyle = rand() > 0.5 ? "#b7c39c" : "#4d6540";
-    ctx.fillRect(x, y, 1, 1 + rand() * 2);
-  }
-
-  ctx.globalAlpha = 1;
+  paint(canvas.getContext("2d"), size);
   const texture = new THREE.CanvasTexture(canvas);
-  texture.wrapS = THREE.RepeatWrapping;
-  texture.wrapT = THREE.RepeatWrapping;
-  texture.repeat.set(1 / 22, 1 / 22);
+  texture.wrapS = wrapS ?? THREE.ClampToEdgeWrapping;
+  texture.wrapT = wrapT ?? THREE.RepeatWrapping;
+  if (repeat) texture.repeat.set(repeat[0], repeat[1]);
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
   return texture;
+}
+
+/* A soft band down each end of the canvas, so a lane reads as having edges. */
+function fadeEdges(ctx, size, inset, rgb, alpha) {
+  [
+    [0, inset],
+    [size, size - inset],
+  ].forEach(([from, to]) => {
+    const gradient = ctx.createLinearGradient(from, 0, to, 0);
+    gradient.addColorStop(0, `rgba(${rgb}, ${alpha})`);
+    gradient.addColorStop(1, `rgba(${rgb}, 0)`);
+    ctx.fillStyle = gradient;
+    ctx.fillRect(Math.min(from, to), 0, Math.abs(to - from), size);
+  });
+}
+
+function grassTexture() {
+  return paintedTexture(
+    512,
+    (ctx, size) => {
+      const rand = mulberry32(42);
+
+      ctx.fillStyle = "#7f9866";
+      ctx.fillRect(0, 0, size, size);
+
+      const blobs = ["#5f7a4c", "#8ba271", "#6f8959", "#94aa7b", "#59734a"];
+      for (let i = 0; i < 2200; i += 1) {
+        const x = rand() * size;
+        const y = rand() * size;
+        const r = 2 + rand() * 9;
+        ctx.globalAlpha = 0.02 + rand() * 0.05;
+        ctx.fillStyle = blobs[Math.floor(rand() * blobs.length)];
+        ctx.beginPath();
+        ctx.ellipse(x, y, r, r * (0.5 + rand() * 0.8), rand() * Math.PI, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      for (let i = 0; i < 14000; i += 1) {
+        const x = rand() * size;
+        const y = rand() * size;
+        ctx.globalAlpha = 0.02 + rand() * 0.05;
+        ctx.fillStyle = rand() > 0.5 ? "#b7c39c" : "#4d6540";
+        ctx.fillRect(x, y, 1, 1 + rand() * 2);
+      }
+    },
+    { repeat: [1 / 22, 1 / 22], wrapS: THREE.RepeatWrapping }
+  );
 }
 
 function chainLinkTexture() {
-  const size = 128;
-  const canvas = document.createElement("canvas");
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext("2d");
-
-  /* Only the wire is painted; alphaTest trims everything else. */
-  ctx.strokeStyle = "#ffffff";
-  ctx.lineWidth = 2;
-  const step = 16;
-  for (let i = -size; i < size * 2; i += step) {
-    ctx.beginPath();
-    ctx.moveTo(i, 0);
-    ctx.lineTo(i + size, size);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(i, size);
-    ctx.lineTo(i + size, 0);
-    ctx.stroke();
-  }
-
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.wrapS = THREE.RepeatWrapping;
-  texture.wrapT = THREE.RepeatWrapping;
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
-  return texture;
+  return paintedTexture(
+    128,
+    (ctx, size) => {
+      /* Only the wire is painted; alphaTest trims everything else. */
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 2;
+      const step = 16;
+      for (let i = -size; i < size * 2; i += step) {
+        ctx.beginPath();
+        ctx.moveTo(i, 0);
+        ctx.lineTo(i + size, size);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(i, size);
+        ctx.lineTo(i + size, 0);
+        ctx.stroke();
+      }
+    },
+    { wrapS: THREE.RepeatWrapping }
+  );
 }
 
 function roadTexture() {
-  const size = 512;
-  const canvas = document.createElement("canvas");
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext("2d");
-  const rand = mulberry32(7);
+  return paintedTexture(512, (ctx, size) => {
+    const rand = mulberry32(7);
 
-  ctx.fillStyle = "#cbb896";
-  ctx.fillRect(0, 0, size, size);
+    ctx.fillStyle = "#cbb896";
+    ctx.fillRect(0, 0, size, size);
 
-  const grains = ["#b7a17c", "#ddcca9", "#a8906b", "#e4d7bb", "#c0a982"];
-  for (let i = 0; i < 11000; i += 1) {
-    const x = rand() * size;
-    const y = rand() * size;
-    const r = 0.6 + rand() * 2.1;
-    ctx.globalAlpha = 0.12 + rand() * 0.3;
-    ctx.fillStyle = grains[Math.floor(rand() * grains.length)];
-    ctx.beginPath();
-    ctx.arc(x, y, r, 0, Math.PI * 2);
-    ctx.fill();
-  }
+    const grains = ["#b7a17c", "#ddcca9", "#a8906b", "#e4d7bb", "#c0a982"];
+    for (let i = 0; i < 9000; i += 1) {
+      const r = 0.6 + rand() * 2.1;
+      ctx.globalAlpha = 0.12 + rand() * 0.3;
+      ctx.fillStyle = grains[Math.floor(rand() * grains.length)];
+      ctx.fillRect(rand() * size, rand() * size, r * 2, r * 2);
+    }
 
-  /* Two wheel ruts, softened at the edges. u runs across the road. */
-  const rut = (cx, halfWidth, alpha) => {
-    const gradient = ctx.createLinearGradient(cx - halfWidth, 0, cx + halfWidth, 0);
-    gradient.addColorStop(0, "rgba(118, 99, 71, 0)");
-    gradient.addColorStop(0.5, `rgba(118, 99, 71, ${alpha})`);
-    gradient.addColorStop(1, "rgba(118, 99, 71, 0)");
-    ctx.globalAlpha = 1;
-    ctx.fillStyle = gradient;
-    ctx.fillRect(cx - halfWidth, 0, halfWidth * 2, size);
-  };
-  rut(size * 0.31, size * 0.09, 0.3);
-  rut(size * 0.69, size * 0.09, 0.3);
+    /* Two wheel ruts, softened at the edges. u runs across the road. */
+    const rut = (cx, halfWidth) => {
+      const gradient = ctx.createLinearGradient(cx - halfWidth, 0, cx + halfWidth, 0);
+      gradient.addColorStop(0, "rgba(118, 99, 71, 0)");
+      gradient.addColorStop(0.5, "rgba(118, 99, 71, 0.3)");
+      gradient.addColorStop(1, "rgba(118, 99, 71, 0)");
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = gradient;
+      ctx.fillRect(cx - halfWidth, 0, halfWidth * 2, size);
+    };
+    rut(size * 0.31, size * 0.09);
+    rut(size * 0.69, size * 0.09);
 
-  /* A slightly travelled crown down the middle. */
-  const crown = ctx.createLinearGradient(size * 0.36, 0, size * 0.64, 0);
-  crown.addColorStop(0, "rgba(226, 213, 186, 0)");
-  crown.addColorStop(0.5, "rgba(226, 213, 186, 0.5)");
-  crown.addColorStop(1, "rgba(226, 213, 186, 0)");
-  ctx.fillStyle = crown;
-  ctx.fillRect(size * 0.36, 0, size * 0.28, size);
+    /* A slightly travelled crown down the middle. */
+    const crown = ctx.createLinearGradient(size * 0.36, 0, size * 0.64, 0);
+    crown.addColorStop(0, "rgba(226, 213, 186, 0)");
+    crown.addColorStop(0.5, "rgba(226, 213, 186, 0.5)");
+    crown.addColorStop(1, "rgba(226, 213, 186, 0)");
+    ctx.fillStyle = crown;
+    ctx.fillRect(size * 0.36, 0, size * 0.28, size);
 
-  /* Ragged edges fading into the verge. */
-  const edge = (from, to) => {
-    const gradient = ctx.createLinearGradient(from, 0, to, 0);
-    gradient.addColorStop(0, "rgba(126, 110, 82, 0.5)");
-    gradient.addColorStop(1, "rgba(126, 110, 82, 0)");
-    ctx.fillStyle = gradient;
-    ctx.fillRect(Math.min(from, to), 0, Math.abs(to - from), size);
-  };
-  edge(0, size * 0.07);
-  edge(size, size * 0.93);
+    /* Ragged edges fading into the verge. */
+    fadeEdges(ctx, size, size * 0.07, "126, 110, 82", 0.5);
 
-  for (let i = 0; i < 70; i += 1) {
-    const x = rand() * size;
-    const y = rand() * size;
-    ctx.globalAlpha = 0.06;
-    ctx.fillStyle = "#8b7757";
-    ctx.beginPath();
-    ctx.ellipse(x, y, 8 + rand() * 22, 3 + rand() * 9, rand() * Math.PI, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  ctx.globalAlpha = 1;
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.wrapS = THREE.ClampToEdgeWrapping;
-  texture.wrapT = THREE.RepeatWrapping;
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
-  return texture;
+    for (let i = 0; i < 70; i += 1) {
+      ctx.globalAlpha = 0.06;
+      ctx.fillStyle = "#8b7757";
+      ctx.beginPath();
+      ctx.ellipse(
+        rand() * size,
+        rand() * size,
+        8 + rand() * 22,
+        3 + rand() * 9,
+        rand() * Math.PI,
+        0,
+        Math.PI * 2
+      );
+      ctx.fill();
+    }
+  });
 }
 
 /* Packed earth for the 3 ft track: a lighter walked-in centre, darker edges. */
 function trackTexture() {
-  const size = 512;
-  const canvas = document.createElement("canvas");
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext("2d");
-  const rand = mulberry32(11);
+  return paintedTexture(512, (ctx, size) => {
+    const rand = mulberry32(11);
 
-  ctx.fillStyle = "#c8b494";
-  ctx.fillRect(0, 0, size, size);
+    ctx.fillStyle = "#c8b494";
+    ctx.fillRect(0, 0, size, size);
 
-  const grains = ["#b7a17f", "#d7c5a4", "#a68f6c", "#e0d2b6", "#bfa77f"];
-  for (let i = 0; i < 9000; i += 1) {
-    const x = rand() * size;
-    const y = rand() * size;
-    const r = 0.5 + rand() * 1.8;
-    ctx.globalAlpha = 0.1 + rand() * 0.28;
-    ctx.fillStyle = grains[Math.floor(rand() * grains.length)];
-    ctx.beginPath();
-    ctx.arc(x, y, r, 0, Math.PI * 2);
-    ctx.fill();
-  }
+    const grains = ["#b7a17f", "#d7c5a4", "#a68f6c", "#e0d2b6", "#bfa77f"];
+    for (let i = 0; i < 7000; i += 1) {
+      const r = 0.5 + rand() * 1.8;
+      ctx.globalAlpha = 0.1 + rand() * 0.28;
+      ctx.fillStyle = grains[Math.floor(rand() * grains.length)];
+      ctx.fillRect(rand() * size, rand() * size, r * 2, r * 2);
+    }
 
-  /* u runs across the track, so this band sits down its middle. */
-  const centre = ctx.createLinearGradient(size * 0.2, 0, size * 0.8, 0);
-  centre.addColorStop(0, "rgba(226, 213, 186, 0)");
-  centre.addColorStop(0.5, "rgba(226, 213, 186, 0.34)");
-  centre.addColorStop(1, "rgba(226, 213, 186, 0)");
-  ctx.globalAlpha = 1;
-  ctx.fillStyle = centre;
-  ctx.fillRect(0, 0, size, size);
+    /* u runs across the track, so this band sits down its middle. */
+    const centre = ctx.createLinearGradient(size * 0.2, 0, size * 0.8, 0);
+    centre.addColorStop(0, "rgba(226, 213, 186, 0)");
+    centre.addColorStop(0.5, "rgba(226, 213, 186, 0.34)");
+    centre.addColorStop(1, "rgba(226, 213, 186, 0)");
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = centre;
+    ctx.fillRect(0, 0, size, size);
 
-  const edge = (from, to) => {
-    const gradient = ctx.createLinearGradient(from, 0, to, 0);
-    gradient.addColorStop(0, "rgba(122, 104, 76, 0.42)");
-    gradient.addColorStop(1, "rgba(122, 104, 76, 0)");
-    ctx.fillStyle = gradient;
-    ctx.fillRect(Math.min(from, to), 0, Math.abs(to - from), size);
-  };
-  edge(0, size * 0.08);
-  edge(size, size * 0.92);
+    fadeEdges(ctx, size, size * 0.08, "122, 104, 76", 0.42);
 
-  for (let i = 0; i < 90; i += 1) {
-    const x = rand() * size;
-    const y = rand() * size;
-    ctx.globalAlpha = 0.18 + rand() * 0.2;
-    ctx.fillStyle = rand() > 0.5 ? "#8f7d60" : "#e4d8c1";
-    ctx.beginPath();
-    ctx.ellipse(x, y, 1 + rand() * 2.4, 1 + rand() * 1.6, rand() * Math.PI, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  ctx.globalAlpha = 1;
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.wrapS = THREE.ClampToEdgeWrapping;
-  texture.wrapT = THREE.RepeatWrapping;
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
-  return texture;
+    for (let i = 0; i < 90; i += 1) {
+      ctx.globalAlpha = 0.18 + rand() * 0.2;
+      ctx.fillStyle = rand() > 0.5 ? "#8f7d60" : "#e4d8c1";
+      ctx.beginPath();
+      ctx.ellipse(
+        rand() * size,
+        rand() * size,
+        1 + rand() * 2.4,
+        1 + rand() * 1.6,
+        rand() * Math.PI,
+        0,
+        Math.PI * 2
+      );
+      ctx.fill();
+    }
+  });
 }
 
 /* Pond water: layered teal, soft ripple bands, small sun glints and a darker
    edge so the middle reads as deeper. */
 function pondTexture() {
-  const size = 512;
-  const canvas = document.createElement("canvas");
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext("2d");
-  const rand = mulberry32(41);
+  return paintedTexture(
+    512,
+    (ctx, size) => {
+      const rand = mulberry32(41);
 
-  const base = ctx.createLinearGradient(0, 0, size, size);
-  base.addColorStop(0, "#6b9a96");
-  base.addColorStop(0.45, "#4f8792");
-  base.addColorStop(1, "#3c6f80");
-  ctx.fillStyle = base;
-  ctx.fillRect(0, 0, size, size);
+      const base = ctx.createLinearGradient(0, 0, size, size);
+      base.addColorStop(0, "#6b9a96");
+      base.addColorStop(0.45, "#4f8792");
+      base.addColorStop(1, "#3c6f80");
+      ctx.fillStyle = base;
+      ctx.fillRect(0, 0, size, size);
 
-  for (let i = 0; i < 22; i += 1) {
-    const y = rand() * size;
-    ctx.beginPath();
-    ctx.moveTo(0, y);
-    for (let x = 0; x <= size; x += 32) {
-      ctx.lineTo(x, y + Math.sin((x / size) * Math.PI * 4 + i) * (4 + rand() * 5));
-    }
-    ctx.strokeStyle = i % 2 ? "rgba(190, 226, 222, 0.08)" : "rgba(22, 70, 84, 0.1)";
-    ctx.lineWidth = 1 + rand() * 2.4;
-    ctx.stroke();
-  }
+      for (let i = 0; i < 22; i += 1) {
+        const y = rand() * size;
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        for (let x = 0; x <= size; x += 32) {
+          ctx.lineTo(x, y + Math.sin((x / size) * Math.PI * 4 + i) * (4 + rand() * 5));
+        }
+        ctx.strokeStyle = i % 2 ? "rgba(190, 226, 222, 0.08)" : "rgba(22, 70, 84, 0.1)";
+        ctx.lineWidth = 1 + rand() * 2.4;
+        ctx.stroke();
+      }
 
-  for (let i = 0; i < 180; i += 1) {
-    ctx.globalAlpha = 0.04 + rand() * 0.16;
-    ctx.fillStyle = "#edf9f4";
-    ctx.beginPath();
-    ctx.ellipse(
-      rand() * size,
-      rand() * size,
-      0.8 + rand() * 2.4,
-      0.4 + rand() * 1.1,
-      rand() * Math.PI,
-      0,
-      Math.PI * 2
-    );
-    ctx.fill();
-  }
+      for (let i = 0; i < 180; i += 1) {
+        ctx.globalAlpha = 0.04 + rand() * 0.16;
+        ctx.fillStyle = "#edf9f4";
+        ctx.beginPath();
+        ctx.ellipse(
+          rand() * size,
+          rand() * size,
+          0.8 + rand() * 2.4,
+          0.4 + rand() * 1.1,
+          rand() * Math.PI,
+          0,
+          Math.PI * 2
+        );
+        ctx.fill();
+      }
 
-  ctx.globalAlpha = 1;
-  const vignette = ctx.createRadialGradient(
-    size / 2,
-    size / 2,
-    size * 0.24,
-    size / 2,
-    size / 2,
-    size * 0.72
+      ctx.globalAlpha = 1;
+      const vignette = ctx.createRadialGradient(
+        size / 2,
+        size / 2,
+        size * 0.24,
+        size / 2,
+        size / 2,
+        size * 0.72
+      );
+      vignette.addColorStop(0, "rgba(0, 0, 0, 0)");
+      vignette.addColorStop(1, "rgba(12, 48, 60, 0.38)");
+      ctx.fillStyle = vignette;
+      ctx.fillRect(0, 0, size, size);
+    },
+    { wrapT: THREE.ClampToEdgeWrapping }
   );
-  vignette.addColorStop(0, "rgba(0, 0, 0, 0)");
-  vignette.addColorStop(1, "rgba(12, 48, 60, 0.38)");
-  ctx.fillStyle = vignette;
-  ctx.fillRect(0, 0, size, size);
-
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.wrapS = THREE.ClampToEdgeWrapping;
-  texture.wrapT = THREE.ClampToEdgeWrapping;
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
-  return texture;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -642,7 +641,7 @@ const boundaryLine = new THREE.Line(
 );
 fieldGroup.add(boundaryLine);
 
-/* Pond — water with a stone edge, a lily-pad corner and a few reeds. */
+/* Pond — water inside a low stone edge. */
 const POND_RIM = FIELD.pond.map(([x, z]) => ({ x, z }));
 
 const pondGeometry = new THREE.ShapeGeometry(shapeFrom(FIELD.pond));
@@ -686,14 +685,6 @@ const pond = new THREE.Mesh(
 pond.position.y = 0.02;
 pond.receiveShadow = true;
 fieldGroup.add(pond);
-
-const rimPoints = FIELD.pond.map(([x, z]) => new THREE.Vector3(x, 0.034, z));
-rimPoints.push(rimPoints[0].clone());
-const pondRim = new THREE.Line(
-  new THREE.BufferGeometry().setFromPoints(rimPoints),
-  new THREE.LineBasicMaterial({ color: 0x406e74, transparent: true, opacity: 0.5 })
-);
-fieldGroup.add(pondRim);
 
 /* -------------------------------------------------------------------------- */
 /*  Boundary-derived layout: fence line, gate on the south edge, road         */
@@ -755,28 +746,7 @@ const POND_RAIL = 0.035;
 
 /* Outward normals from the ring's winding, so the pond's distance from the
    origin cannot flip them. */
-function pondRingNormals(ring) {
-  const n = ring.length;
-  let area = 0;
-  for (let i = 0; i < n; i += 1) {
-    const a = ring[i];
-    const b = ring[(i + 1) % n];
-    area += a.x * b.z - b.x * a.z;
-  }
-  const clockwise = area < 0;
-  return ring.map((p, i) => {
-    const a = ring[(i - 1 + n) % n];
-    const b = ring[(i + 1) % n];
-    let tx = b.x - a.x;
-    let tz = b.z - a.z;
-    const len = Math.hypot(tx, tz) || 1;
-    tx /= len;
-    tz /= len;
-    return clockwise ? { x: -tz, z: tx } : { x: tz, z: -tx };
-  });
-}
-
-const pondNormals = pondRingNormals(POND_RIM);
+const pondNormals = closedNormals(POND_RIM);
 const wallOuter = POND_RIM.map((p, i) => ({
   x: p.x + (pondNormals[i].x * POND_WALL_T) / 2,
   z: p.z + (pondNormals[i].z * POND_WALL_T) / 2,
@@ -1779,31 +1749,6 @@ function resampleClosed(points, step) {
   return { points: out, total, spacing };
 }
 
-/* Normals pointing away from the field at every resampled point. The winding
-   decides the sign; a centroid test would flip on the field's notches. */
-function closedNormals(points) {
-  const n = points.length;
-  let area = 0;
-  for (let i = 0; i < n; i += 1) {
-    const a = points[i];
-    const b = points[(i + 1) % n];
-    area += a.x * b.z - b.x * a.z;
-  }
-  const clockwise = area < 0;
-  return points.map((p, i) => {
-    const a = points[(i - 1 + n) % n];
-    const b = points[(i + 1) % n];
-    let tx = b.x - a.x;
-    let tz = b.z - a.z;
-    const len = Math.hypot(tx, tz) || 1;
-    tx /= len;
-    tz /= len;
-    return clockwise
-      ? { x: -tz, z: tx }
-      : { x: tz, z: -tx };
-  });
-}
-
 const trackCentre = resampleClosed(
   roundedPolyline(
     offsetPolyline(FIELD_RING, TRACK_CENTER_INSET, { closed: true, outward: false }),
@@ -2048,9 +1993,9 @@ const BUND_H = 1 * 0.3048;
 const parcelGroup = new THREE.Group();
 scene.add(parcelGroup);
 
-const parcelGrass = grassTexture();
+/* The parcels share the farm's grass texture; only their tint differs. */
 const parcelMaterial = new THREE.MeshStandardMaterial({
-  map: parcelGrass,
+  map: grassMaterial.map,
   color: 0xd6dfc4,
   roughness: 0.98,
   metalness: 0,
@@ -2155,6 +2100,21 @@ const direction = new THREE.Vector3(
   Math.sin(polar) * Math.cos(azimuth)
 );
 
+/* The parking pad and the two vehicles, as top and bottom points. */
+function parkingFitPoints() {
+  const points = [];
+  [
+    [PARKING.x - PARKING.w / 2, PARKING.z - PARKING.d / 2],
+    [PARKING.x + PARKING.w / 2, PARKING.z - PARKING.d / 2],
+    [PARKING.x + PARKING.w / 2, PARKING.z + PARKING.d / 2],
+    [PARKING.x - PARKING.w / 2, PARKING.z + PARKING.d / 2],
+  ].forEach(([lx, lz]) => {
+    const point = roomToWorld(lx, lz);
+    points.push(point, new THREE.Vector3(point.x, 1.5, point.z));
+  });
+  return points;
+}
+
 /* Exact fit: the real vertices of the slab, pond and buildings — not empty
    bounding-box corners — decide how far the camera sits. */
 function fitPoints() {
@@ -2167,30 +2127,19 @@ function fitPoints() {
 
   Object.entries(FIELD.features).forEach(([key, feature]) => {
     if (key === "room") {
-      /* The rebuilt room is 12 x 36 ft, so frame its real footprint plus the
-         stair that projects from the road facade. */
+      /* The rebuilt room is 12 x 36 ft; frame its footprint, the stair that
+         projects from the road facade, and the parking pad. */
+      buildingCorners().forEach((corner) => {
+        points.push(corner, new THREE.Vector3(corner.x, BUILDING_TOP, corner.z));
+      });
       [
-        [-BUILDING_L / 2, -BUILDING_W / 2],
-        [BUILDING_L / 2, -BUILDING_W / 2],
-        [BUILDING_L / 2, BUILDING_W / 2],
-        [-BUILDING_L / 2, BUILDING_W / 2],
         [-BUILDING_L / 2, BUILDING_W / 2 + 1.34],
         [1.7, BUILDING_W / 2 + 1.34],
       ].forEach(([lx, lz]) => {
         const point = roomToWorld(lx, lz);
-        points.push(point.clone(), new THREE.Vector3(point.x, BUILDING_TOP, point.z));
+        points.push(point, new THREE.Vector3(point.x, BUILDING_TOP, point.z));
       });
-
-      /* Include the parking pad and vehicles in the farm framing. */
-      [
-        [PARKING.x - PARKING.w / 2, PARKING.z - PARKING.d / 2],
-        [PARKING.x + PARKING.w / 2, PARKING.z - PARKING.d / 2],
-        [PARKING.x + PARKING.w / 2, PARKING.z + PARKING.d / 2],
-        [PARKING.x - PARKING.w / 2, PARKING.z + PARKING.d / 2],
-      ].forEach(([lx, lz]) => {
-        const point = roomToWorld(lx, lz);
-        points.push(point.clone(), new THREE.Vector3(point.x, 1.5, point.z));
-      });
+      points.push(...parkingFitPoints());
       return;
     }
 
@@ -2220,16 +2169,7 @@ function houseFitPoints() {
   buildingCorners().forEach((corner) => {
     points.push(corner, new THREE.Vector3(corner.x, BUILDING_TOP, corner.z));
   });
-  /* The close orbit also frames the parking pad and vehicles. */
-  [
-    [PARKING.x - PARKING.w / 2, PARKING.z - PARKING.d / 2],
-    [PARKING.x + PARKING.w / 2, PARKING.z - PARKING.d / 2],
-    [PARKING.x + PARKING.w / 2, PARKING.z + PARKING.d / 2],
-    [PARKING.x - PARKING.w / 2, PARKING.z + PARKING.d / 2],
-  ].forEach(([lx, lz]) => {
-    const point = roomToWorld(lx, lz);
-    points.push(point.clone(), new THREE.Vector3(point.x, 1.5, point.z));
-  });
+  points.push(...parkingFitPoints());
   return points;
 }
 
@@ -2253,6 +2193,15 @@ function framedDistance(dir, points, targetPoint) {
 
   const fill = camera.aspect < 0.9 ? 0.86 : 0.88;
   return (touchDistance / fill) * 1.03;
+}
+
+/* Camera target and eye for a view, framed on its real points. */
+function framedPosition(dir, config) {
+  const target = config.target.clone();
+  const position = target
+    .clone()
+    .addScaledVector(dir, framedDistance(dir, config.points(), target) * (config.scale ?? 1));
+  return { target, position };
 }
 
 /* Parcels for the wider view: top and bottom vertices of every field. */
@@ -2334,15 +2283,7 @@ function setView(name, { instant = false } = {}) {
 
   const dir = camera.position.clone().sub(controls.target);
   if (dir.lengthSq() < 1e-6) dir.copy(direction);
-  dir.normalize();
-
-  const toTarget = config.target.clone();
-  const toPosition = toTarget
-    .clone()
-    .addScaledVector(
-      dir,
-      framedDistance(dir, config.points(), toTarget) * (config.scale ?? 1)
-    );
+  const { target: toTarget, position: toPosition } = framedPosition(dir.normalize(), config);
 
   view = name;
   areaEl.innerHTML = config.fact;
@@ -2436,8 +2377,13 @@ stage.addEventListener("pointercancel", (event) => {
   press = null;
 });
 
+let hoverAt = 0;
 stage.addEventListener("pointermove", (event) => {
   if (event.pointerType === "touch") return;
+  /* Raycasting the house on every pixel of movement is wasteful. */
+  const now = performance.now();
+  if (now - hoverAt < 50) return;
+  hoverAt = now;
   renderer.domElement.style.cursor = overHouse(event.clientX, event.clientY) ? "pointer" : "";
 });
 
@@ -2448,12 +2394,17 @@ stage.addEventListener("pointerleave", () => {
 /* The compass points at true north, wherever the camera is. */
 const northRight = new THREE.Vector3();
 const northUp = new THREE.Vector3();
+let compassAngle = Infinity;
 
 function updateCompass() {
   camera.updateMatrixWorld();
   northRight.setFromMatrixColumn(camera.matrixWorld, 0);
   northUp.setFromMatrixColumn(camera.matrixWorld, 1);
   const angle = Math.atan2(-northRight.z, -northUp.z);
+  /* The needle moves by a fraction of a degree per frame; writing the DOM
+     only when it has actually turned keeps the loop cheap. */
+  if (Math.abs(angle - compassAngle) < 0.005) return;
+  compassAngle = angle;
   needle.setAttribute("transform", `rotate(${(angle * 180) / Math.PI} 17 17)`);
 }
 
@@ -2470,13 +2421,9 @@ window.addEventListener("resize", () => {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 
   const dir = camera.position.clone().sub(controls.target).normalize();
-  const config = VIEWS[view];
-  camera.position
-    .copy(controls.target)
-    .addScaledVector(
-      dir,
-      framedDistance(dir, config.points(), config.target) * (config.scale ?? 1)
-    );
+  const { target, position } = framedPosition(dir, VIEWS[view]);
+  controls.target.copy(target);
+  camera.position.copy(position);
 });
 
 let first = true;
