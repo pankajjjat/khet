@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="hi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#ffffff" />
+  <title>Knowledge · Farm-House</title>
+  <meta name="description" content="फसलों की खेती, देखभाल और कटाई की जानकारी - हिंदी और Hinglish में।" />
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="preload" href="assets/instrument-serif.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="page">
+  <header class="page-head">
+    <nav class="menu" aria-label="Site">
+      <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="menu-list" aria-label="Menu">
+        <span></span><span></span><span></span>
+      </button>
+      <div class="menu-list" id="menu-list" hidden>
+        <div class="menu-links">
+          <a href="index.html">Farm</a>
+          <a href="weather.html">Weather</a>
+          <a href="mandi.html">Mandi</a>
+          <a href="knowledge.html" aria-current="page">Knowledge</a>
+        </div>
+      </div>
+    </nav>
+    <a class="brand" href="index.html">
+      <span class="brand-dot" aria-hidden="true"></span>
+      <h1>Farm-House</h1>
+    </a>
+  </header>
+
+  <main class="page-body">
+    <h2 class="page-title">Knowledge</h2>
+    <p class="page-lede">
+      फसलों की खेती, देखभाल, कटाई और भंडारण की जानकारी - हिंदी और Hinglish में।
+      नीचे किसी भी फसल पर क्लिक करें, उसका पूरा पेज खुलेगा।
+    </p>
+
+    <div class="crop-index" id="crop-index"></div>
+
+    <p class="fine-print">
+      यह जानकारी सामान्य मार्गदर्शन है, किसी विशेष क्षेत्र के लिए अंतिम सलाह नहीं।
+      बुवाई से पहले अपने नज़दीकी कृषि विज्ञान केंद्र (KVK) या कृषि विभाग से ज़रूर पूछें।
+    </p>
+  </main>
+
+  <script src="menu.js"></script>
+  <script type="module" src="knowledge.js"></script>
+</body>
+</html>

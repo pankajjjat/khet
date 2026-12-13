@@ -1,0 +1,104 @@
+{
+ "updated": "2026-12-13T21:03:57+05:30",
+ "latest_arrival_date": "2026-12-13",
+ "source": "data.gov.in resource 9ef84268",
+ "window_days": 90,
+ "rows": [
+  {
+   "date": "2026-12-13",
+   "state": "Uttar Pradesh",
+   "district": "Agra",
+   "mandi": "Achnera APMC",
+   "commodity": "Tomato",
+   "variety": "Other",
+   "grade": "FAQ",
+   "min": 2000,
+   "max": 2000,
+   "modal": 2000
+  },
+  {
+   "date": "2026-12-13",
+   "state": "Uttar Pradesh",
+   "district": "Agra",
+   "mandi": "Agra APMC",
+   "commodity": "Potato",
+   "variety": "Other",
+   "grade": "FAQ",
+   "min": 500,
+   "max": 500,
+   "modal": 500
+  },
+  {
+   "date": "2026-12-13",
+   "state": "Uttar Pradesh",
+   "district": "Agra",
+   "mandi": "Samsabad APMC",
+   "commodity": "Onion",
+   "variety": "Onion",
+   "grade": "Local",
+   "min": 2200,
+   "max": 3000,
+   "modal": 2500
+  },
+  {
+   "date": "2026-12-13",
+   "state": "Uttar Pradesh",
+   "district": "Agra",
+   "mandi": "Samsabad APMC",
+   "commodity": "Potato",
+   "variety": "Local",
+   "grade": "Local",
+   "min": 400,
+   "max": 700,
+   "modal": 500
+  },
+  {
+   "date": "2026-12-13",
+   "state": "Uttar Pradesh",
+   "district": "Agra",
+   "mandi": "Samsabad APMC",
+   "commodity": "Tomato",
+   "variety": "Hybrid",
+   "grade": "Local",
+   "min": 900,
+   "max": 1100,
+   "modal": 1000
+  },
+  {
+   "date": "2026-12-13",
+   "state": "Uttar Pradesh",
+   "district": "Mathura",
+   "mandi": "Mathura APMC",
+   "commodity": "Onion",
+   "variety": "Other",
+   "grade": "FAQ",
+   "min": 1900,
+   "max": 3000,
+   "modal": 2450
+  },
+  {
+   "date": "2026-12-13",
+   "state": "Uttar Pradesh",
+   "district": "Mathura",
+   "mandi": "Mathura APMC",
+   "commodity": "Potato",
+   "variety": "Other",
+   "grade": "FAQ",
+   "min": 600,
+   "max": 700,
+   "modal": 680
+  },
+  {
+   "date": "2026-12-13",
+   "state": "Uttar Pradesh",
+   "district": "Mathura",
+   "mandi": "Mathura APMC",
+   "commodity": "Tomato",
+   "variety": "Other",
+   "grade": "FAQ",
+   "min": 1000,
+   "max": 1600,
+   "modal": 1461
+  }
+ ]
+}

@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#ffffff" />
+  <title>Weather · Farm-House</title>
+  <meta name="description" content="Weather at the farm: now, the sun's arc, details and the week ahead." />
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="preload" href="assets/instrument-serif.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="page">
+  <header class="page-head">
+    <nav class="menu" aria-label="Site">
+      <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="menu-list" aria-label="Menu">
+        <span></span><span></span><span></span>
+      </button>
+      <div class="menu-list" id="menu-list" hidden>
+        <div class="menu-links">
+          <a href="index.html">Farm</a>
+          <a href="weather.html" aria-current="page">Weather</a>
+          <a href="mandi.html">Mandi</a>
+          <a href="knowledge.html">Knowledge</a>
+        </div>
+      </div>
+    </nav>
+    <a class="brand" href="index.html">
+      <span class="brand-dot" aria-hidden="true"></span>
+      <h1>Farm-House</h1>
+    </a>
+  </header>
+
+  <main class="page-body">
+    <h2 class="page-title">Weather</h2>
+
+    <p class="empty" id="weather-note">Loading the weather…</p>
+
+    <div id="weather" hidden>
+      <section class="wx-now">
+        <span class="wx-glyph" id="weather-glyph" aria-hidden="true"></span>
+        <div>
+          <p class="wx-temp" id="weather-temp"></p>
+          <p class="wx-desc" id="weather-desc"></p>
+          <p class="wx-place"><span id="wx-coords"></span> · <span id="wx-updated"></span></p>
+        </div>
+      </section>
+
+      <section class="wx-sun" id="weather-sun" role="img" aria-label="Sun path today">
+        <svg viewBox="0 0 152 46" aria-hidden="true">
+          <path class="sun-track" id="sun-track" d="M8 40 A68 34 0 0 1 144 40" />
+          <path class="sun-track-done" id="sun-track-done" d="M8 40 A68 34 0 0 1 144 40" />
+          <g class="sun-body" id="sun-body" transform="translate(8 40)">
+            <circle class="sun-halo" r="7" />
+            <circle class="sun-core" r="3.2" />
+          </g>
+        </svg>
+        <div class="sun-times">
+          <span id="sunrise">--:--</span>
+          <span id="sunset">--:--</span>
+        </div>
+        <p class="wx-daylight" id="wx-daylight"></p>
+      </section>
+
+      <dl class="wx-details">
+        <div class="wx-tile"><dt>Feels like</dt><dd id="detail-feels">--</dd></div>
+        <div class="wx-tile"><dt>Humidity</dt><dd id="detail-humidity">--</dd></div>
+        <div class="wx-tile"><dt>Wind</dt><dd id="detail-wind">--</dd></div>
+        <div class="wx-tile"><dt>Gusts</dt><dd id="detail-gusts">--</dd></div>
+        <div class="wx-tile"><dt>Rain today</dt><dd id="detail-rain">--</dd></div>
+        <div class="wx-tile"><dt>Pressure</dt><dd id="detail-pressure">--</dd></div>
+        <div class="wx-tile"><dt>Cloud cover</dt><dd id="detail-clouds">--</dd></div>
+        <div class="wx-tile"><dt>UV index</dt><dd id="detail-uv">--</dd></div>
+      </dl>
+
+      <section>
+        <h3 class="block-title">This week<span>7 day forecast</span></h3>
+        <ol class="forecast" id="weather-days" aria-label="Seven day forecast"></ol>
+      </section>
+    </div>
+  </main>
+
+  <script src="menu.js"></script>
+  <script type="module" src="weather.js"></script>
+</body>
+</html>

@@ -28,48 +28,32 @@
   </p>
 
   <header class="chrome">
+    <nav class="menu" aria-label="Site">
+      <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="menu-list" aria-label="Menu">
+        <span></span><span></span><span></span>
+      </button>
+      <div class="menu-list" id="menu-list" hidden>
+        <div class="menu-links">
+          <a href="index.html" aria-current="page">Farm</a>
+          <a href="weather.html">Weather</a>
+          <a href="mandi.html">Mandi</a>
+          <a href="knowledge.html">Knowledge</a>
+        </div>
+      </div>
+    </nav>
+
     <div class="brand">
       <span class="brand-dot" aria-hidden="true"></span>
       <h1>Farm-House</h1>
     </div>
+
     <div class="meta">
       <div class="coords">
         <span id="coord-n">27.2822° N</span>
         <span id="coord-e">77.4706° E</span>
       </div>
-      <svg class="compass" id="compass" viewBox="0 0 34 34" aria-hidden="true">
-        <g class="needle">
-          <path d="M17 26.5 V13.5" stroke="currentColor" stroke-width="1" fill="none" />
-          <path d="M13.6 15.2 L17 8 L20.4 15.2 Z" fill="currentColor" />
-          <text x="17" y="32.2" text-anchor="middle" font-size="5.4" letter-spacing="0.6" fill="currentColor">N</text>
-        </g>
-      </svg>
     </div>
   </header>
-
-  <div class="weather" id="weather" hidden>
-    <div class="weather-sun" role="img" id="weather-sun" aria-label="Sun path today">
-      <svg viewBox="0 0 152 46" aria-hidden="true">
-        <path class="sun-track" id="sun-track" d="M8 40 A68 34 0 0 1 144 40" />
-        <path class="sun-track-done" id="sun-track-done" d="M8 40 A68 34 0 0 1 144 40" />
-        <g class="sun-body" id="sun-body" transform="translate(8 40)">
-          <circle class="sun-halo" r="7" />
-          <circle class="sun-core" r="3.2" />
-        </g>
-      </svg>
-      <div class="sun-times">
-        <span id="sunrise">--:--</span>
-        <span id="sunset">--:--</span>
-      </div>
-    </div>
-    <p class="weather-now">
-      <span class="weather-glyph" id="weather-glyph" aria-hidden="true"></span>
-      <span class="weather-temp" id="weather-temp"></span>
-      <span class="weather-sep" aria-hidden="true">·</span>
-      <span class="weather-desc" id="weather-desc"></span>
-    </p>
-    <ol class="weather-days" id="weather-days" aria-label="Three day forecast"></ol>
-  </div>
 
   <footer class="chrome">
     <p class="facts" id="fact-area">1.945 acres <span>·</span> 0.787 ha</p>
@@ -85,9 +69,7 @@
   <dialog class="doc" id="doc" aria-label="Khasra papers">
     <div class="doc-files" id="doc-files"></div>
 
-    <div class="doc-viewer" id="doc-viewer" hidden>
-      <img id="doc-view-img" alt="" />
-    </div>
+    <div class="doc-viewer" id="doc-viewer" hidden></div>
 
     <div class="doc-bar">
       <span id="doc-caption">Khasra papers</span>
@@ -131,6 +113,8 @@
       }, 10000);
     })();
   </script>
+
+  <script src="menu.js"></script>
 
   <script type="module">
     /* Load the scene with a unique URL so a deploy is never hidden behind

@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#ffffff" />
+  <title>Mandi · Farm-House</title>
+  <meta name="description" content="Daily mandi prices and monthly price history around the farm." />
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="preload" href="assets/instrument-serif.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="page">
+  <header class="page-head">
+    <nav class="menu" aria-label="Site">
+      <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="menu-list" aria-label="Menu">
+        <span></span><span></span><span></span>
+      </button>
+      <div class="menu-list" id="menu-list" hidden>
+        <div class="menu-links">
+          <a href="index.html">Farm</a>
+          <a href="weather.html">Weather</a>
+          <a href="mandi.html" aria-current="page">Mandi</a>
+          <a href="knowledge.html">Knowledge</a>
+        </div>
+      </div>
+    </nav>
+    <a class="brand" href="index.html">
+      <span class="brand-dot" aria-hidden="true"></span>
+      <h1>Farm-House</h1>
+    </a>
+  </header>
+
+  <main class="page-body">
+    <h2 class="page-title">Mandi</h2>
+    <p class="page-lede">
+      Wholesale prices from the mandis around the farm, in ₹ per quintal (100 kg).
+      The modal rate is what most trades actually made; the range is the day's
+      minimum to maximum.
+    </p>
+
+    <section class="block">
+      <h3 class="block-title">Today<span>Latest arrivals</span></h3>
+      <p class="stamp" id="mandi-stamp" hidden></p>
+      <div class="table-wrap" id="price-board">
+        <p class="empty">
+          No prices yet. Run <code>python3 scripts/fetch_mandi.py</code> with a
+          data.gov.in key to fill <code>data/mandi.json</code>.
+        </p>
+      </div>
+      <p class="source-note">Source: Agmarknet daily feed via data.gov.in.</p>
+    </section>
+
+    <section class="block" id="history" hidden>
+      <h3 class="block-title">History<span>Monthly district averages</span></h3>
+      <div class="table-controls">
+        <label>Commodity<select id="history-commodity"></select></label>
+        <label>District<select id="history-district"></select></label>
+        <label>Year<select id="history-year"></select></label>
+      </div>
+      <p class="stamp" id="history-stamp"></p>
+      <div class="table-wrap">
+        <table class="data-table" id="history-table">
+          <thead>
+            <tr><th>Month</th><th class="num">Min</th><th class="num">Modal</th><th class="num">Max</th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p class="source-note">Source: CEDA, Ashoka University - Agmarknet monthly district averages.</p>
+    </section>
+  </main>
+
+  <script src="menu.js"></script>
+  <script type="module" src="mandi.js"></script>
+</body>
+</html>

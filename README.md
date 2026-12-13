@@ -25,28 +25,50 @@ the live weather call described below.
 `window.__khet` for inspection.
 
 Click the farm house to circle it closely; click the field (or press **Farm**)
-to fly back out to the whole plot. A faint circle sits at the centre of every
-field; click one to open that field's Khasra jamabandi papers.
+to fly back out to the whole plot. A faint circle at the centre of the farm
+opens its Khasra jamabandi papers.
 
-## Live weather
+## Weather
 
-A small card centred on the top edge shows the weather at the field. It calls
+The weather has its own page (`weather.html`). It calls
 [Open-Meteo](https://open-meteo.com) (free, no key, CORS-enabled) for the
 coordinates in `data/field.js`, refreshes every 10 minutes, and shows current
-conditions plus a three-day forecast. The sun rides its real sunrise-to-sunset
-arc for the field's timezone, so its position matches the actual time of day.
-The card belongs to the Farm framing: it hides in the All fields and house
-views. If the request fails the card stays hidden and the scene works as before.
+conditions plus a seven-day forecast. The sun rides its real
+sunrise-to-sunset arc for the field's timezone, so its position matches the
+actual time of day. If the request fails the page says so and the rest of the
+site works as before.
+
+## Pages
+
+The menu links the farm scene (`index.html`), the weather (`weather.html`),
+mandi prices (`mandi.html`) and the crop knowledge pages (`knowledge.html`,
+one page per crop at `crop.html?c=<id>`). Mandi prices come from
+`data/mandi.json`, written by `scripts/fetch_mandi.py` (see below). Crop notes
+live in `data/crops.js`, in Hindi and Hinglish, each with a lifecycle
+blueprint, stage-by-stage guidance and its sources; add a crop by appending an
+entry there.
 
 ## Layout
 
 ```
 khet/
-├── index.html            page shell and import map
+├── index.html            farm scene shell and import map
+├── weather.html          weather page
+├── mandi.html            mandi prices page
+├── knowledge.html        crop index
+├── crop.html             one crop page (?c=<id>)
 ├── style.css             typography and layout
 ├── main.js               three.js scene, camera, materials
+├── weather.js            Open-Meteo call and the sun arc
+├── mandi.js              renders data/mandi.json
+├── knowledge.js          renders the crop index
+├── crop.js               renders one crop in Hindi or Hinglish
+├── menu.js               the shared dropdown menu
 ├── data/field.js         generated farm geometry + stats (do not edit)
 ├── data/neighbours.js    generated parcel, bund and road data (do not edit)
+├── data/crops.js         crop notes, Hindi + Hinglish, with sources
+├── data/mandi.json       today's mandi rates (fetch_mandi.py)
+├── data/mandi-history.json  monthly mandi archive (fetch_mandi_history.py)
 ├── data/source/          the surveyed KML this site is built from
 ├── scripts/              pipeline that fixes the survey and writes data/
 ├── assets/               local Instrument Serif woff2 and the Khasra papers
@@ -98,6 +120,27 @@ python3 scripts/verify_coverage.py data/source/khet-latest.kml
 
 It exits non-zero if any fields overlap, leave a hole, or an internal side is
 not shared by exactly two fields.
+
+## Mandi prices
+
+`mandi.html` reads `data/mandi.json`. Fill it from the data.gov.in daily mandi
+feed (needs a free API key, kept out of the repo):
+
+```bash
+python3 scripts/fetch_mandi.py            # or: DATA_GOV_IN_KEY=... python3 scripts/fetch_mandi.py
+```
+
+The key is read from `DATA_GOV_IN_KEY` or `~/.config/khet/datagovin.key`. The
+script keeps a rolling 90-day window of rows for the districts around the farm.
+
+The monthly archive in `data/mandi-history.json` comes from CEDA, Ashoka
+University (the Agmarknet archive, no key), for the same districts:
+
+```bash
+python3 scripts/fetch_mandi_history.py
+```
+
+It lags the daily feed, so the page always shows the last month it has.
 
 ## Deploy
 

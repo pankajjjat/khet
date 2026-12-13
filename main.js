@@ -118,11 +118,9 @@ const boundaryEl = document.querySelector("#fact-boundary");
 const coordN = document.querySelector("#coord-n");
 const coordE = document.querySelector("#coord-e");
 const hint = document.querySelector("#hint");
-const needle = document.querySelector("#compass .needle");
 const docDialog = document.querySelector("#doc");
 const docFiles = document.querySelector("#doc-files");
 const docViewer = document.querySelector("#doc-viewer");
-const docViewImg = document.querySelector("#doc-view-img");
 const docClose = document.querySelector("#doc-close");
 const docCaption = document.querySelector("#doc-caption");
 
@@ -131,192 +129,6 @@ areaEl.innerHTML = `${s.area_ac.toFixed(3)} acres <span>·</span> ${s.area_ha.to
 boundaryEl.innerHTML = `${Math.round(s.perimeter_m)} m boundary`;
 coordN.textContent = formatCoord(FIELD.origin.lat, "N", "S");
 coordE.textContent = formatCoord(FIELD.origin.lon, "E", "W");
-
-/* -------------------------------------------------------------------------- */
-/*  Live weather for the field (Open-Meteo, no key, refreshed every 10 min)    */
-/* -------------------------------------------------------------------------- */
-
-const weatherEl = document.querySelector("#weather");
-const weatherSun = document.querySelector("#weather-sun");
-const weatherGlyph = document.querySelector("#weather-glyph");
-const weatherTemp = document.querySelector("#weather-temp");
-const weatherDesc = document.querySelector("#weather-desc");
-const weatherDays = document.querySelector("#weather-days");
-const sunTrack = document.querySelector("#sun-track");
-const sunTrackDone = document.querySelector("#sun-track-done");
-const sunBody = document.querySelector("#sun-body");
-const sunriseEl = document.querySelector("#sunrise");
-const sunsetEl = document.querySelector("#sunset");
-
-const WEATHER_API = "https://api.open-meteo.com/v1/forecast";
-const WEATHER_REFRESH_MS = 10 * 60 * 1000;
-const SUN_TICK_MS = 30 * 1000;
-
-const timeParts = (iso) => iso.slice(11, 16).split(":").map(Number);
-const clockSeconds = (iso) => {
-  const [h, m] = timeParts(iso);
-  return h * 3600 + m * 60;
-};
-
-/* Local clock time from an Open-Meteo ISO string, in 12-hour form. */
-function formatClock(iso) {
-  const [h, m] = timeParts(iso);
-  const hour = h % 12 || 12;
-  return `${hour}:${String(m).padStart(2, "0")} ${h >= 12 ? "PM" : "AM"}`;
-}
-
-/* Seconds since local midnight at the field, not in the visitor's timezone. */
-function farmSeconds(utcOffset) {
-  const t = Date.now() / 1000 + utcOffset;
-  return ((t % 86400) + 86400) % 86400;
-}
-
-const WEATHER_GLYPHS = {
-  sun: '<circle cx="8" cy="8" r="3.1"/><path d="M8 1.4v1.7M8 12.9v1.7M1.4 8h1.7M12.9 8h1.7M3.3 3.3l1.2 1.2M11.5 11.5l1.2 1.2M12.7 3.3l-1.2 1.2M4.5 11.5l-1.2 1.2"/>',
-  partly:
-    '<circle cx="5.6" cy="5.6" r="2.2"/><path d="M5.6 1.3v1M1.3 5.6h1M2.5 2.5l.7.7M8.7 2.5l-.7.7"/><path d="M6.2 13.2h5.4a2.1 2.1 0 0 0 .2-4.2 3 3 0 0 0-5.7-.4 2.3 2.3 0 0 0 .1 4.6Z"/>',
-  cloud: '<path d="M4.2 12.8h7.1a2.4 2.4 0 0 0 .2-4.8 3.4 3.4 0 0 0-6.5-.5 2.7 2.7 0 0 0-.8 5.3Z"/>',
-  fog: '<path d="M3.2 5.6h9.6M4.4 8.3h8.4M5.6 11h7.2"/>',
-  drizzle:
-    '<path d="M4.4 9.6h7a2.2 2.2 0 0 0 .2-4.4A3.2 3.2 0 0 0 5.5 4.8 2.5 2.5 0 0 0 4.4 9.6Z"/><path d="M6.4 12l-.6 1.6M9 12l-.6 1.6"/>',
-  rain: '<path d="M4.4 9.4h7a2.2 2.2 0 0 0 .2-4.4A3.2 3.2 0 0 0 5.5 4.6 2.5 2.5 0 0 0 4.4 9.4Z"/><path d="M6 11.8l-.7 1.8M8.6 11.8l-.7 1.8M11.2 11.8l-.7 1.8"/>',
-  snow: '<path d="M4.4 9.4h7a2.2 2.2 0 0 0 .2-4.4A3.2 3.2 0 0 0 5.5 4.6 2.5 2.5 0 0 0 4.4 9.4Z"/><path d="M6.2 12.2h.01M8.4 13.4h.01M10.6 12.2h.01M7.3 14.2h.01M9.5 14.2h.01" stroke-width="2"/>',
-  storm:
-    '<path d="M4.2 9.2h7a2.2 2.2 0 0 0 .2-4.4A3.2 3.2 0 0 0 5.3 4.4 2.5 2.5 0 0 0 4.2 9.2Z"/><path d="M8.4 10.4 7 12.9h1.6L7.8 15"/>',
-};
-
-function describeWeather(code) {
-  if (code === 0) return { label: "Clear sky", icon: "sun" };
-  if (code === 1) return { label: "Mainly clear", icon: "partly" };
-  if (code === 2) return { label: "Partly cloudy", icon: "partly" };
-  if (code === 3) return { label: "Overcast", icon: "cloud" };
-  if (code === 45 || code === 48) return { label: "Fog", icon: "fog" };
-  if (code >= 51 && code <= 57) return { label: "Drizzle", icon: "drizzle" };
-  if (code >= 61 && code <= 67) return { label: "Rain", icon: "rain" };
-  if (code >= 71 && code <= 77) return { label: "Snow", icon: "snow" };
-  if (code >= 80 && code <= 82) return { label: "Rain showers", icon: "rain" };
-  if (code >= 85 && code <= 86) return { label: "Snow showers", icon: "snow" };
-  if (code >= 95) return { label: "Thunderstorm", icon: "storm" };
-  return { label: "", icon: "cloud" };
-}
-
-function glyphMarkup(kind) {
-  const body = WEATHER_GLYPHS[kind] || WEATHER_GLYPHS.cloud;
-  return `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
-}
-
-function weekday(iso) {
-  return new Date(`${iso}T12:00:00`).toLocaleDateString(undefined, { weekday: "short" });
-}
-
-let daylight = null;
-let weatherReady = false;
-let sunPlaced = false;
-
-/* The card belongs to the farm framing only: hidden until the first successful
-   fetch, and hidden again in the wide and house views. */
-function syncWeather() {
-  weatherEl.hidden = !(weatherReady && view === "farm");
-}
-
-/* Put the sun on its arc: 0 at sunrise (left), 1 at sunset (right). */
-function placeSun(seconds) {
-  if (!daylight) return;
-  const { sunrise, sunset } = daylight;
-  const span = sunset - sunrise;
-  if (span <= 0) return;
-
-  const raw = (seconds - sunrise) / span;
-  const night = raw < 0 || raw > 1;
-  const fraction = Math.min(1, Math.max(0, raw));
-
-  const length = sunTrack.getTotalLength();
-  const point = sunTrack.getPointAtLength(fraction * length);
-  if (!sunPlaced) sunBody.style.transition = "none";
-  sunBody.style.transform = `translate(${point.x}px, ${point.y}px)`;
-  sunTrackDone.style.strokeDasharray = `${fraction * length} ${length}`;
-  sunBody.classList.toggle("night", night);
-
-  if (!sunPlaced) {
-    sunPlaced = true;
-    requestAnimationFrame(() => {
-      sunBody.style.transition = "";
-    });
-  }
-}
-
-function tickSun() {
-  if (daylight) placeSun(farmSeconds(daylight.offset));
-}
-
-function renderWeather(data) {
-  const current = data.current;
-  const now = describeWeather(current.weather_code);
-
-  weatherGlyph.innerHTML = glyphMarkup(now.icon);
-  weatherTemp.textContent = `${Math.round(current.temperature_2m)}°`;
-  weatherDesc.textContent = now.label;
-
-  const daily = data.daily;
-  weatherDays.innerHTML = daily.time
-    .map((iso, i) => {
-      const info = describeWeather(daily.weather_code[i]);
-      return `<li title="${info.label}">
-        <span class="wd-day">${weekday(iso)}</span>
-        <span class="weather-glyph">${glyphMarkup(info.icon)}</span>
-        <span class="wd-temp">${Math.round(daily.temperature_2m_max[i])}°<span class="wd-low">/${Math.round(daily.temperature_2m_min[i])}°</span></span>
-      </li>`;
-    })
-    .join("");
-
-  weatherReady = true;
-  syncWeather();
-
-  const rise = daily.sunrise?.[0];
-  const set = daily.sunset?.[0];
-  weatherSun.hidden = !(rise && set);
-  if (rise && set) {
-    sunriseEl.textContent = formatClock(rise);
-    sunsetEl.textContent = formatClock(set);
-    sunriseEl.title = "Sunrise";
-    sunsetEl.title = "Sunset";
-    weatherSun.setAttribute(
-      "aria-label",
-      `Sun path today: sunrise ${formatClock(rise)}, sunset ${formatClock(set)}`,
-    );
-    daylight = {
-      sunrise: clockSeconds(rise),
-      sunset: clockSeconds(set),
-      offset: data.utc_offset_seconds ?? 0,
-    };
-    placeSun(farmSeconds(daylight.offset));
-  }
-
-  weatherEl.title = `Feels like ${Math.round(current.apparent_temperature)}°C · ${Math.round(current.relative_humidity_2m)}% humidity · ${Math.round(current.wind_speed_10m)} km/h wind · updated ${formatClock(current.time)}`;
-}
-
-async function refreshWeather() {
-  const params = new URLSearchParams({
-    latitude: FIELD.origin.lat,
-    longitude: FIELD.origin.lon,
-    current:
-      "temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,wind_speed_10m,wind_direction_10m",
-    daily: "weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset",
-    forecast_days: "3",
-    timezone: "auto",
-  });
-  try {
-    const response = await fetch(`${WEATHER_API}?${params}`);
-    if (!response.ok) throw new Error(`weather ${response.status}`);
-    renderWeather(await response.json());
-  } catch {
-    /* Leave the widget hidden when the API is unreachable. */
-  }
-}
-
-refreshWeather();
-setInterval(refreshWeather, WEATHER_REFRESH_MS);
-setInterval(tickSun, SUN_TICK_MS);
 
 /* -------------------------------------------------------------------------- */
 /*  Renderer                                                                  */
@@ -2310,7 +2122,6 @@ function setView(name, { instant = false } = {}) {
   areaEl.innerHTML = config.fact;
   markView(name);
   controls.autoRotateSpeed = name === "house" ? 0.32 : 0.45;
-  syncWeather();
 
   if (instant) {
     flight = null;
@@ -2412,23 +2223,6 @@ stage.addEventListener("pointerleave", () => {
   renderer.domElement.style.cursor = "";
 });
 
-/* The compass points at true north, wherever the camera is. */
-const northRight = new THREE.Vector3();
-const northUp = new THREE.Vector3();
-let compassAngle = Infinity;
-
-function updateCompass() {
-  camera.updateMatrixWorld();
-  northRight.setFromMatrixColumn(camera.matrixWorld, 0);
-  northUp.setFromMatrixColumn(camera.matrixWorld, 1);
-  const angle = Math.atan2(-northRight.z, -northUp.z);
-  /* The needle moves by a fraction of a degree per frame; writing the DOM
-     only when it has actually turned keeps the loop cheap. */
-  if (Math.abs(angle - compassAngle) < 0.005) return;
-  compassAngle = angle;
-  needle.setAttribute("transform", `rotate(${(angle * 180) / Math.PI} 17 17)`);
-}
-
 stage.addEventListener("pointerdown", () => hint.classList.add("gone"), { once: true });
 
 /* -------------------------------------------------------------------------- */
@@ -2462,16 +2256,11 @@ function ringCentroid(points) {
   return { x: x / (6 * area), z: z / (6 * area) };
 }
 
-const FIELDS = [
-  { id: "farm", label: "Farm-House", ring: FIELD.boundary },
-  ...NEIGHBOURS.parcels.map((parcel) => ({
-    id: parcel.id,
-    label: parcel.label,
-    ring: parcel.ground,
-  })),
-].map((field) => ({ ...field, centre: ringCentroid(field.ring) }));
+/* Only the owner's holding gets a marker. Add a field here to mark it too. */
+const FIELDS = [{ id: "farm", label: "Farm-House", ring: FIELD.boundary }];
 
 const markers = FIELDS.map((field) => {
+  const centre = ringCentroid(field.ring);
   const button = document.createElement("button");
   button.type = "button";
   button.className = "field-doc";
@@ -2482,7 +2271,7 @@ const markers = FIELDS.map((field) => {
   return {
     field,
     button,
-    point: new THREE.Vector3(field.centre.x, 0, field.centre.z),
+    point: new THREE.Vector3(centre.x, 0, centre.z),
     at: { x: Infinity, y: Infinity },
   };
 });
@@ -2491,6 +2280,7 @@ const markers = FIELDS.map((field) => {
    marker stays on its field while the camera orbits. */
 const markerNdc = new THREE.Vector3();
 function placeMarkers() {
+  camera.updateMatrixWorld();
   const shown = view !== "house";
   markers.forEach((marker) => {
     const { button, point } = marker;
@@ -2567,6 +2357,7 @@ function renderPapers(field) {
 function resetDocDialog() {
   docFiles.hidden = false;
   docViewer.hidden = true;
+  docViewer.replaceChildren();
   docDialog.classList.remove("viewing");
   docClose.textContent = "Close";
 }
@@ -2584,8 +2375,10 @@ docFiles.addEventListener("click", (event) => {
   const open = event.target.closest(".doc-open");
   if (!open) return;
   lastDocOpen = open;
-  docViewImg.src = open.dataset.src;
-  docViewImg.alt = `Khasra ${open.dataset.doc} jamabandi copy`;
+  const img = document.createElement("img");
+  img.src = open.dataset.src;
+  img.alt = `Khasra ${open.dataset.doc} jamabandi copy`;
+  docViewer.replaceChildren(img);
   docCaption.textContent = `${currentField?.label ?? ""} · Khasra ${open.dataset.doc}`;
   docFiles.hidden = true;
   docViewer.hidden = false;
@@ -2638,7 +2431,6 @@ renderer.setAnimationLoop(() => {
   }
   controls.autoRotate = autoRotate && !flight;
   controls.update(delta);
-  updateCompass();
   placeMarkers();
   renderer.render(scene, camera);
   if (first) {
