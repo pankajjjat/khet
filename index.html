@@ -30,9 +30,7 @@
   <header class="chrome">
     <div class="brand">
       <span class="brand-dot" aria-hidden="true"></span>
-      <div>
-        <h1>Farm-House</h1>
-      </div>
+      <h1>Farm-House</h1>
     </div>
     <div class="meta">
       <div class="coords">
@@ -83,6 +81,19 @@
   </footer>
 
   <p class="hint" id="hint">Drag to orbit</p>
+
+  <dialog class="doc" id="doc" aria-label="Khasra papers">
+    <div class="doc-files" id="doc-files"></div>
+
+    <div class="doc-viewer" id="doc-viewer" hidden>
+      <img id="doc-view-img" alt="" />
+    </div>
+
+    <div class="doc-bar">
+      <span id="doc-caption">Khasra papers</span>
+      <button type="button" id="doc-close">Close</button>
+    </div>
+  </dialog>
 
   <div class="fallback" id="fallback" hidden>
     <div>

@@ -66,11 +66,11 @@ ROAD_WIDTH = 4.4
 # --------------------------------------------------------------------------- #
 
 
-def read_field() -> dict:
-    source = FIELD_JS.read_text()
+def read_field(path: Path = FIELD_JS) -> dict:
+    source = path.read_text()
     match = re.search(r"export const FIELD = (\{.*\});", source, re.S)
     if not match:
-        raise SystemExit(f"could not read FIELD from {FIELD_JS}")
+        raise SystemExit(f"could not read FIELD from {path}")
     return json.loads(match.group(1))
 
 
@@ -491,7 +491,7 @@ def assign_coverage(parcels, farm):
     return result, farm_poly, faces, owners
 
 
-def coverage_report(parcels, farm_poly, faces, owners):
+def coverage_report(parcels, farm_poly, faces):
     names = list(parcels)
     overlap = 0.0
     for i, a in enumerate(names):
@@ -721,7 +721,7 @@ def main() -> None:
     parser.add_argument("--no-rewrite-kml", action="store_true")
     args = parser.parse_args()
 
-    field = json.loads(re.search(r"export const FIELD = (\{.*\});", args.field_js.read_text(), re.S).group(1))
+    field = read_field(args.field_js)
     origin = field["origin"]
     kx = M_PER_DEG_LON_AT_EQ * math.cos(math.radians(origin["lat"]))
     ky = M_PER_DEG_LAT
@@ -837,8 +837,7 @@ def main() -> None:
         for b in raw_survey[i + 1:]:
             before_overlap += a.intersection(b).area
 
-    report = coverage_report(parcels, farm_poly, faces, {})
-    report["parcels"] = len(order)
+    report = coverage_report(parcels, farm_poly, faces)
 
     bunds = shared_edges(parcels)
     bands = road_bands([field["boundary"]] + [p.exterior.coords[:] for p in parcels.values()])

@@ -119,6 +119,12 @@ const coordN = document.querySelector("#coord-n");
 const coordE = document.querySelector("#coord-e");
 const hint = document.querySelector("#hint");
 const needle = document.querySelector("#compass .needle");
+const docDialog = document.querySelector("#doc");
+const docFiles = document.querySelector("#doc-files");
+const docViewer = document.querySelector("#doc-viewer");
+const docViewImg = document.querySelector("#doc-view-img");
+const docClose = document.querySelector("#doc-close");
+const docCaption = document.querySelector("#doc-caption");
 
 const s = FIELD.stats;
 areaEl.innerHTML = `${s.area_ac.toFixed(3)} acres <span>·</span> ${s.area_ha.toFixed(3)} ha`;
@@ -1424,7 +1430,7 @@ function villageRoom() {
     tube(1.4, 3.25, gymY + 1.25, z, "x");
   });
 
-  /* Bench against the field-side parapet. */
+  /* Bench against the fence-side parapet. */
   box(1.5, 0.1, 0.42, 1.55, gymY + 0.48, -1.18, pad);
   [-0.55, 0.55].forEach((dx) => {
     box(0.08, 0.44, 0.34, 1.55 + dx, gymY + 0.22, -1.18, metal);
@@ -1504,7 +1510,7 @@ function villageRoom() {
   bike.rotation.y = -1.2;
   group.add(bike);
 
-  [[0.78], [-0.78]].forEach(([x]) => {
+  [0.78, -0.78].forEach((x) => {
     const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.1, 14), tyre);
     wheel.rotation.x = Math.PI / 2;
     wheel.position.set(x, 0.32, 0);
@@ -1888,12 +1894,19 @@ const TREE_CANOPY_R = 0.42;
 
 const treeSpots = [];
 const treeRng = mulberry32(29);
+let lastTree = null;
 for (let s = 0; s < trackCentre.total; s += TREE_SPACING) {
   const frame = trackFrameAt(s);
   const tree = {
     x: frame.point.x + frame.normal.x * TREE_LINE_OFFSET,
     z: frame.point.z + frame.normal.z * TREE_LINE_OFFSET,
   };
+
+  /* A tight corner swings the normal fast, so equal steps along the track can
+     land two trees on top of each other; keep the 7 ft spacing in space too. */
+  if (lastTree && Math.hypot(tree.x - lastTree.x, tree.z - lastTree.z) < TREE_SPACING * 0.85) {
+    continue;
+  }
 
   /* Leave the gate opening and its approach clear. */
   if (Math.hypot(tree.x - gateOnFence.x, tree.z - gateOnFence.z) < GATE_HALF + 1.3) {
@@ -1917,6 +1930,14 @@ for (let s = 0; s < trackCentre.total; s += TREE_SPACING) {
     lean: (treeRng() - 0.5) * 0.06,
     turn: treeRng() * Math.PI * 2,
   });
+  lastTree = tree;
+}
+
+/* The loop's ends meet: drop one tree if the seam crowds them together. */
+if (treeSpots.length > 1) {
+  const first = treeSpots[0];
+  const last = treeSpots[treeSpots.length - 1];
+  if (Math.hypot(first.x - last.x, first.z - last.z) < TREE_SPACING * 0.85) treeSpots.pop();
 }
 
 const trunkGeometry = new THREE.CylinderGeometry(0.035, 0.055, 1, 6);
@@ -2411,6 +2432,184 @@ function updateCompass() {
 stage.addEventListener("pointerdown", () => hint.classList.add("gone"), { once: true });
 
 /* -------------------------------------------------------------------------- */
+/*  Khasra papers: one faded marker per field                                 */
+/* -------------------------------------------------------------------------- */
+
+/* The farm's three papers. Each uncle field gets its own entry as its papers
+   arrive; a field with none still shows its marker and says so. */
+const PAPERS = {
+  farm: [
+    { doc: "535", src: "assets/khasra-535.png" },
+    { doc: "536", src: "assets/khasra-536.png" },
+    { doc: "537", src: "assets/khasra-537.png" },
+  ],
+};
+
+/* Area-weighted centroid of a ring, so a marker sits in the middle of its
+   field rather than at the mean of its corners. */
+function ringCentroid(points) {
+  let area = 0;
+  let x = 0;
+  let z = 0;
+  points.forEach(([x1, z1], i) => {
+    const [x2, z2] = points[(i + 1) % points.length];
+    const cross = x1 * z2 - x2 * z1;
+    area += cross;
+    x += (x1 + x2) * cross;
+    z += (z1 + z2) * cross;
+  });
+  area *= 0.5;
+  return { x: x / (6 * area), z: z / (6 * area) };
+}
+
+const FIELDS = [
+  { id: "farm", label: "Farm-House", ring: FIELD.boundary },
+  ...NEIGHBOURS.parcels.map((parcel) => ({
+    id: parcel.id,
+    label: parcel.label,
+    ring: parcel.ground,
+  })),
+].map((field) => ({ ...field, centre: ringCentroid(field.ring) }));
+
+const markers = FIELDS.map((field) => {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "field-doc";
+  button.setAttribute("aria-label", `Khasra papers for ${field.label}`);
+  button.setAttribute("aria-haspopup", "dialog");
+  button.addEventListener("click", () => openPapers(field));
+  document.body.appendChild(button);
+  return {
+    field,
+    button,
+    point: new THREE.Vector3(field.centre.x, 0, field.centre.z),
+    at: { x: Infinity, y: Infinity },
+  };
+});
+
+/* The field centres are world points; project them each frame so every
+   marker stays on its field while the camera orbits. */
+const markerNdc = new THREE.Vector3();
+function placeMarkers() {
+  const shown = view !== "house";
+  markers.forEach((marker) => {
+    const { button, point } = marker;
+    if (!shown) {
+      button.hidden = true;
+      marker.at.x = marker.at.y = Infinity;
+      return;
+    }
+    markerNdc.copy(point).project(camera);
+    const onScreen =
+      markerNdc.z > -1 &&
+      markerNdc.z < 1 &&
+      Math.abs(markerNdc.x) < 1 &&
+      Math.abs(markerNdc.y) < 1;
+    button.hidden = !onScreen;
+    if (!onScreen) {
+      marker.at.x = marker.at.y = Infinity;
+      return;
+    }
+    const x = ((markerNdc.x + 1) / 2) * window.innerWidth;
+    const y = ((1 - markerNdc.y) / 2) * window.innerHeight;
+    /* Sub-pixel moves are invisible; writing the DOM only when the marker
+       actually moved keeps the loop cheap. */
+    if (Math.abs(x - marker.at.x) < 0.5 && Math.abs(y - marker.at.y) < 0.5) return;
+    marker.at.x = x;
+    marker.at.y = y;
+    button.style.transform = `translate(${x}px, ${y}px)`;
+  });
+}
+
+let currentField = null;
+let docDefaultCaption = "";
+let lastDocOpen = null;
+
+function renderPapers(field) {
+  const papers = PAPERS[field.id] ?? [];
+  docFiles.replaceChildren();
+  papers.forEach((paper) => {
+    const figure = document.createElement("figure");
+    figure.className = "doc-sheet";
+
+    const open = document.createElement("button");
+    open.type = "button";
+    open.className = "doc-open";
+    open.dataset.src = paper.src;
+    open.dataset.doc = paper.doc;
+
+    const img = document.createElement("img");
+    img.src = paper.src;
+    img.width = 1240;
+    img.height = 1755;
+    img.alt = `Khasra ${paper.doc} jamabandi copy`;
+    open.appendChild(img);
+
+    const caption = document.createElement("figcaption");
+    caption.textContent = paper.doc;
+    figure.append(open, caption);
+    docFiles.appendChild(figure);
+  });
+
+  if (!papers.length) {
+    const empty = document.createElement("p");
+    empty.className = "doc-empty";
+    empty.textContent = "No papers for this field yet.";
+    docFiles.appendChild(empty);
+  }
+
+  docDefaultCaption = papers.length
+    ? `${field.label} · Khasra papers`
+    : `${field.label} · no papers yet`;
+  docCaption.textContent = docDefaultCaption;
+}
+
+function resetDocDialog() {
+  docFiles.hidden = false;
+  docViewer.hidden = true;
+  docDialog.classList.remove("viewing");
+  docClose.textContent = "Close";
+}
+
+function openPapers(field) {
+  currentField = field;
+  lastDocOpen = null;
+  renderPapers(field);
+  resetDocDialog();
+  docDialog.showModal();
+}
+
+/* One paper fills the dialog; the bar button steps back to the sheets. */
+docFiles.addEventListener("click", (event) => {
+  const open = event.target.closest(".doc-open");
+  if (!open) return;
+  lastDocOpen = open;
+  docViewImg.src = open.dataset.src;
+  docViewImg.alt = `Khasra ${open.dataset.doc} jamabandi copy`;
+  docCaption.textContent = `${currentField?.label ?? ""} · Khasra ${open.dataset.doc}`;
+  docFiles.hidden = true;
+  docViewer.hidden = false;
+  docDialog.classList.add("viewing");
+  docClose.textContent = "Back";
+  docClose.focus();
+});
+
+docClose.addEventListener("click", () => {
+  if (docViewer.hidden) {
+    docDialog.close();
+    return;
+  }
+  resetDocDialog();
+  docCaption.textContent = docDefaultCaption;
+  lastDocOpen?.focus();
+});
+
+docDialog.addEventListener("close", resetDocDialog);
+docDialog.addEventListener("click", (event) => {
+  if (event.target === docDialog) docDialog.close();
+});
+
+/* -------------------------------------------------------------------------- */
 /*  Resize + loop                                                             */
 /* -------------------------------------------------------------------------- */
 
@@ -2440,6 +2639,7 @@ renderer.setAnimationLoop(() => {
   controls.autoRotate = autoRotate && !flight;
   controls.update(delta);
   updateCompass();
+  placeMarkers();
   renderer.render(scene, camera);
   if (first) {
     first = false;

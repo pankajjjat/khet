@@ -25,7 +25,8 @@ the live weather call described below.
 `window.__khet` for inspection.
 
 Click the farm house to circle it closely; click the field (or press **Farm**)
-to fly back out to the whole plot.
+to fly back out to the whole plot. A faint circle sits at the centre of every
+field; click one to open that field's Khasra jamabandi papers.
 
 ## Live weather
 
@@ -48,7 +49,7 @@ khet/
 ├── data/neighbours.js    generated parcel, bund and road data (do not edit)
 ├── data/source/          the surveyed KML this site is built from
 ├── scripts/              pipeline that fixes the survey and writes data/
-├── assets/               local Instrument Serif woff2
+├── assets/               local Instrument Serif woff2 and the Khasra papers
 ├── vendor/               three.js r180 + OrbitControls (local, offline)
 ├── favicon.svg|ico
 └── .nojekyll             serve files as-is on GitHub Pages
