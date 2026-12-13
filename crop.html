@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="hi">
+<html lang="en">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -9,6 +9,7 @@
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
   <link rel="preload" href="assets/instrument-serif.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="style.css" />
+  <script type="module" src="theme.js"></script>
 </head>
 <body class="page">
   <header class="page-head">
@@ -35,8 +36,9 @@
     <h2 class="page-title" id="crop-title">Crop</h2>
     <p class="page-lede" id="crop-lede"></p>
 
-    <div class="lang-switch" role="group" aria-label="भाषा / Language">
-      <button type="button" data-lang="hinglish" aria-pressed="true">Hinglish</button>
+    <div class="lang-switch" role="group" aria-label="Language">
+      <button type="button" data-lang="en" aria-pressed="true">English</button>
+      <button type="button" data-lang="hinglish" aria-pressed="false">Hinglish</button>
       <button type="button" data-lang="hi" aria-pressed="false">हिंदी</button>
     </div>
 
@@ -44,10 +46,10 @@
 
     <div class="crop-sources" id="crop-sources"></div>
 
-    <p class="back-link"><a href="knowledge.html">← सभी फसलें · All crops</a></p>
+    <p class="back-link"><a href="knowledge.html">← All crops</a></p>
 
     <p class="fine-print">
-      सामान्य जानकारी। बुवाई से पहले अपने नज़दीकी कृषि विज्ञान केंद्र (KVK) या कृषि विभाग से सलाह लें।
+      General guidance. Ask your local Krishi Vigyan Kendra (KVK) or agriculture department before sowing.
     </p>
   </main>
 

@@ -114,10 +114,8 @@ function closedNormals(points) {
 /* -------------------------------------------------------------------------- */
 
 const areaEl = document.querySelector("#fact-area");
-const boundaryEl = document.querySelector("#fact-boundary");
 const coordN = document.querySelector("#coord-n");
 const coordE = document.querySelector("#coord-e");
-const hint = document.querySelector("#hint");
 const docDialog = document.querySelector("#doc");
 const docFiles = document.querySelector("#doc-files");
 const docViewer = document.querySelector("#doc-viewer");
@@ -126,7 +124,6 @@ const docCaption = document.querySelector("#doc-caption");
 
 const s = FIELD.stats;
 areaEl.innerHTML = `${s.area_ac.toFixed(3)} acres <span>·</span> ${s.area_ha.toFixed(3)} ha`;
-boundaryEl.innerHTML = `${Math.round(s.perimeter_m)} m boundary`;
 coordN.textContent = formatCoord(FIELD.origin.lat, "N", "S");
 coordE.textContent = formatCoord(FIELD.origin.lon, "E", "W");
 
@@ -935,6 +932,114 @@ const gateBars = [];
 });
 gateGroup.add(instancedBars(gateBars, gateMetal));
 fieldGroup.add(gateGroup);
+
+/* -------------------------------------------------------------------------- */
+/*  Light poles around the boundary                                           */
+/* -------------------------------------------------------------------------- */
+
+const POLE_SPACING = 24;
+const POLE_INSET = FENCE_INSET + 0.25;
+const POLE_HEIGHT = 4.6;
+const POLE_ARM = 0.55;
+
+/* Arc length around the boundary, so the poles sit at an even spacing. */
+const ringRun = [0];
+for (let i = 1; i <= FIELD_RING.length; i += 1) {
+  const a = FIELD_RING[i - 1];
+  const b = FIELD_RING[i % FIELD_RING.length];
+  ringRun.push(ringRun[i - 1] + Math.hypot(b.x - a.x, b.z - a.z));
+}
+const ringPerimeter = ringRun[FIELD_RING.length];
+
+function ringPointAt(distance) {
+  const d = ((distance % ringPerimeter) + ringPerimeter) % ringPerimeter;
+  let i = 0;
+  while (i < FIELD_RING.length - 1 && ringRun[i + 1] <= d) i += 1;
+  const a = FIELD_RING[i];
+  const b = FIELD_RING[(i + 1) % FIELD_RING.length];
+  const run = ringRun[i + 1] - ringRun[i] || 1;
+  const t = (d - ringRun[i]) / run;
+  return {
+    x: a.x + (b.x - a.x) * t,
+    z: a.z + (b.z - a.z) * t,
+    outward: segmentNormal(a, b),
+  };
+}
+
+const poleBars = [];
+const armBars = [];
+const headBars = [];
+const lampSpots = [];
+const poleCount = Math.round(ringPerimeter / POLE_SPACING);
+for (let k = 0; k < poleCount; k += 1) {
+  const p = ringPointAt((k * ringPerimeter) / poleCount);
+  const x = p.x - p.outward.x * POLE_INSET;
+  const z = p.z - p.outward.z * POLE_INSET;
+  if (Math.hypot(x - gateOnFence.x, z - gateOnFence.z) < GATE_HALF + 1.2) continue;
+
+  const inward = { x: -p.outward.x, z: -p.outward.z };
+  const rot = Math.atan2(-inward.z, inward.x);
+
+  poleBars.push({ x, y: POLE_HEIGHT / 2, z, sx: 0.09, sy: POLE_HEIGHT, sz: 0.09 });
+  armBars.push({
+    x: x + inward.x * (POLE_ARM / 2),
+    y: POLE_HEIGHT - 0.1,
+    z: z + inward.z * (POLE_ARM / 2),
+    sx: POLE_ARM,
+    sy: 0.05,
+    sz: 0.05,
+    rot,
+  });
+  headBars.push({
+    x: x + inward.x * POLE_ARM,
+    y: POLE_HEIGHT - 0.16,
+    z: z + inward.z * POLE_ARM,
+    sx: 0.32,
+    sy: 0.1,
+    sz: 0.16,
+    rot,
+  });
+  lampSpots.push({
+    x: x + inward.x * POLE_ARM,
+    z: z + inward.z * POLE_ARM,
+    inX: inward.x,
+    inZ: inward.z,
+  });
+}
+
+const poleMetal = new THREE.MeshStandardMaterial({ color: 0x3c4a45, roughness: 0.55, metalness: 0.5 });
+const lampHeadMaterial = new THREE.MeshStandardMaterial({
+  color: 0xd8d2c4,
+  emissive: 0xffd9a0,
+  emissiveIntensity: 0.12,
+  roughness: 0.6,
+});
+fieldGroup.add(instancedBars(poleBars, poleMetal));
+fieldGroup.add(instancedBars(armBars, poleMetal));
+fieldGroup.add(instancedBars(headBars, lampHeadMaterial));
+
+/* Every pole carries its own light, aimed into the field so the plot is lit
+   rather than the lane outside it. */
+const lampLights = lampSpots.map((spot) => {
+  const light = new THREE.SpotLight(0xffd9a0, 260, 48, Math.PI / 3.2, 0.7, 2);
+  light.position.set(spot.x, POLE_HEIGHT - 0.2, spot.z);
+  light.target.position.set(spot.x + spot.inX * 14, 0, spot.z + spot.inZ * 14);
+  light.visible = false;
+  scene.add(light, light.target);
+  return light;
+});
+
+/* One light over the pond, so the water reads at night too. */
+const pondCentre = FIELD.pond.reduce(
+  (sum, [x, z]) => ({ x: sum.x + x / FIELD.pond.length, z: sum.z + z / FIELD.pond.length }),
+  { x: 0, z: 0 }
+);
+const pondLight = new THREE.SpotLight(0xfff1d6, 320, 30, 0.85, 0.55, 2);
+pondLight.position.set(pondCentre.x, 9, pondCentre.z);
+pondLight.target.position.set(pondCentre.x, 0, pondCentre.z);
+pondLight.visible = false;
+scene.add(pondLight, pondLight.target);
+lampLights.push(pondLight);
 
 /* A 12 x 36 ft building set 3 ft inside the south-east boundary: the long
    walls run parallel to that fence, with a ground-floor hall, an external stair
@@ -1877,7 +1982,6 @@ const bundBars = NEIGHBOURS.bunds.map(([x1, z1, x2, z2]) => {
 const bundMaterial = new THREE.MeshStandardMaterial({ color: 0xa8946f, roughness: 1, metalness: 0 });
 parcelGroup.add(instancedBars(bundBars, bundMaterial));
 
-
 const shadowPlane = new THREE.Mesh(
   new THREE.PlaneGeometry(2000, 2000),
   new THREE.ShadowMaterial({ opacity: 0.16 })
@@ -1891,7 +1995,8 @@ scene.add(shadowPlane);
 /*  Light                                                                     */
 /* -------------------------------------------------------------------------- */
 
-scene.add(new THREE.HemisphereLight(0xffffff, 0xd9dccf, 0.9));
+const hemi = new THREE.HemisphereLight(0xffffff, 0xd9dccf, 0.9);
+scene.add(hemi);
 
 const sun = new THREE.DirectionalLight(0xfff4e2, 3.4);
 sun.position.set(-85, 155, -70);
@@ -1910,6 +2015,22 @@ scene.add(sun);
 const fill = new THREE.DirectionalLight(0xdfe8f0, 0.35);
 fill.position.set(100, 60, 90);
 scene.add(fill);
+
+/* Day or night: theme.js sets it on the page and fires "khet:theme"; at night
+   the sun steps back and the boundary lamps come on. */
+function setNight(night) {
+  hemi.intensity = night ? 0.32 : 0.9;
+  sun.intensity = night ? 0.35 : 3.4;
+  sun.color.setHex(night ? 0xaec2e0 : 0xfff4e2);
+  fill.intensity = night ? 0.06 : 0.35;
+  lampHeadMaterial.emissiveIntensity = night ? 2.6 : 0.12;
+  lampLights.forEach((light) => {
+    light.visible = night;
+  });
+}
+
+document.addEventListener("khet:theme", (event) => setNight(event.detail.dark));
+setNight(document.body.classList.contains("dark"));
 
 /* -------------------------------------------------------------------------- */
 /*  Camera + orbit                                                            */
@@ -2222,8 +2343,6 @@ stage.addEventListener("pointermove", (event) => {
 stage.addEventListener("pointerleave", () => {
   renderer.domElement.style.cursor = "";
 });
-
-stage.addEventListener("pointerdown", () => hint.classList.add("gone"), { once: true });
 
 /* -------------------------------------------------------------------------- */
 /*  Khasra papers: one faded marker per field                                 */

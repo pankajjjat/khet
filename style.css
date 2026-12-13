@@ -8,6 +8,13 @@
 
 :root {
   --ink: #000;
+  --stage-1: #eaf0e3;
+  --stage-2: #e4ecdc;
+  --stage-3: #dde7d4;
+  --stage-4: #d6e2cd;
+  --stage-5: #cddbc4;
+  --stage-line: #ffffff;
+  --stage-ink: #3d3d38;
   --rule: rgba(0, 0, 0, 0.14);
   --green: #6f8a5b;
   --pad: clamp(20px, 3.4vw, 46px);
@@ -447,31 +454,6 @@ body.ready .views {
   outline-offset: 2px;
 }
 
-.hint {
-  position: fixed;
-  left: 50%;
-  bottom: calc(clamp(20px, 3vw, 40px) + 30px);
-  z-index: 2;
-  margin: 0;
-  transform: translateX(-50%);
-  font-size: 10px;
-  letter-spacing: 0.26em;
-  text-transform: uppercase;
-  color: var(--ink);
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 1.2s ease 1.1s;
-}
-
-body.ready .hint {
-  opacity: 1;
-}
-
-.hint.gone {
-  opacity: 0 !important;
-  transition: opacity 0.6s ease;
-}
-
 /* A quiet marker pinned over each field's centre: click it for that field's
    khasra papers. JS keeps it on the field while the camera orbits. */
 .field-doc {
@@ -748,10 +730,6 @@ body.ready .field-doc:focus-visible {
     padding: 12px 12px 4px;
   }
 
-  .hint {
-    bottom: 78px;
-  }
-
   .views {
     bottom: 38px;
     gap: 0;
@@ -778,8 +756,7 @@ body.ready .field-doc:focus-visible {
 
 @media (prefers-reduced-motion: reduce) {
   #stage canvas,
-  .chrome,
-  .hint {
+  .chrome {
     transition-duration: 0.01ms;
     transition-delay: 0ms;
   }
@@ -1090,14 +1067,9 @@ body.page {
   outline: none;
 }
 
-.crop-button-hi {
-  font-size: 13px;
-}
-
 .crop-button-en {
-  font-size: 10px;
-  letter-spacing: 0.19em;
-  text-transform: uppercase;
+  font-size: 11px;
+  letter-spacing: 0.13em;
 }
 
 .fine-print {
@@ -1392,4 +1364,149 @@ body.page {
 
 ::selection {
   background: rgba(111, 138, 91, 0.28);
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Night: the page follows the sun at the field                              */
+/* -------------------------------------------------------------------------- */
+
+.theme-toggle {
+  position: fixed;
+  right: 14px;
+  bottom: 14px;
+  z-index: 6;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid var(--rule);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.72);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.theme-toggle svg {
+  width: 14px;
+  height: 14px;
+}
+
+.theme-toggle:hover,
+.theme-toggle:focus-visible {
+  border-color: var(--ink);
+  outline: none;
+}
+
+body.dark .theme-toggle {
+  background: rgba(13, 15, 11, 0.72);
+}
+
+body.dark {
+  --ink: #f2f2ea;
+  --rule: rgba(255, 255, 255, 0.2);
+  --green: #a8c58f;
+  --stage-1: #1c2717;
+  --stage-2: #202b1b;
+  --stage-3: #24301f;
+  --stage-4: #283523;
+  --stage-5: #2d3a27;
+  --stage-line: #0d0f0b;
+  --stage-ink: #f2f2ea;
+  background: #0d0f0b;
+  color: var(--ink);
+}
+
+body.dark .menu-list {
+  background: #14170f;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+}
+
+body.dark .menu-links a:hover,
+body.dark .menu-links a:focus-visible {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+body.dark .field-doc {
+  border-color: rgba(255, 255, 255, 0.32);
+  background: rgba(10, 12, 8, 0.6);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+}
+
+body.dark .field-doc:hover,
+body.dark .field-doc:focus-visible {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+body.dark .field-doc::after {
+  border-color: rgba(255, 255, 255, 0.35);
+}
+
+body.dark .doc {
+  background: #14170f;
+}
+
+body.dark .doc::backdrop {
+  background: rgba(6, 8, 5, 0.72);
+}
+
+body.dark .doc-open {
+  border-color: rgba(255, 255, 255, 0.2);
+  background: #0d0f0b;
+}
+
+body.dark .doc-viewer {
+  background: #0a0d07;
+}
+
+body.dark .doc-viewer img {
+  background: #0d0f0b;
+}
+
+body.dark .fallback {
+  background: #0d0f0b;
+}
+
+body.dark .wx-tile,
+body.dark .crop-facts > div,
+body.dark .table-controls select {
+  background: #14170f;
+}
+
+body.dark .table-controls select {
+  color: var(--ink);
+}
+
+body.dark .wx-place,
+body.dark .wx-tile dt,
+body.dark .fd-low,
+body.dark .fd-rain,
+body.dark .crop-facts dt,
+body.dark .source-note {
+  color: rgba(255, 255, 255, 0.62);
+}
+
+body.dark .fd-bar {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+body.dark .data-table tbody tr:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+body.dark .crop-button:hover,
+body.dark .crop-button:focus-visible {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+body.dark .lang-switch button[aria-pressed="true"] {
+  color: #0d0f0b;
+}
+
+body.page.dark {
+  scrollbar-color: rgba(255, 255, 255, 0.3) transparent;
+}
+
+body.dark ::selection {
+  background: rgba(168, 197, 143, 0.35);
 }

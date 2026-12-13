@@ -10,9 +10,43 @@ const bodyEl = document.querySelector("#crop-body");
 const sourcesEl = document.querySelector("#crop-sources");
 const langButtons = [...document.querySelectorAll(".lang-switch button")];
 
-let lang = "hinglish";
+let lang = "en";
 
-const name = (entry) => (lang === "hi" ? entry.hi : entry.hinglish);
+const WORDS = {
+  en: {
+    days: "days",
+    yield: "quintal/acre",
+    approx: "Days are approximate - variety, weather and irrigation change them",
+    lifecycle: ["Crop lifecycle", "sowing to harvest"],
+    sources: "Sources",
+    missing: "Crop not found",
+    missingLede: "Pick a crop from the Knowledge page.",
+    facts: { duration: "Duration", seed: "Seed rate", spacing: "Spacing", yield: "Expected yield" },
+  },
+  hinglish: {
+    days: "din",
+    yield: "quintal/acre",
+    approx: "Din lagbhag hain - kism, mausam aur sinchai se badalte hain",
+    lifecycle: ["Fasal chakra", "shuru se katai tak"],
+    sources: "Sources",
+    missing: "Fasal nahi mili",
+    missingLede: "Knowledge page se koi fasal chunein.",
+    facts: { duration: "Avadhi", seed: "Beej dar", spacing: "Doori", yield: "Anumanit upaj" },
+  },
+  hi: {
+    days: "दिन",
+    yield: "क्विंटल/एकड़",
+    approx: "दिन लगभग हैं - किस्म, मौसम और सिंचाई से बदलते हैं",
+    lifecycle: ["फसल चक्र", "शुरू से कटाई तक"],
+    sources: "स्रोत",
+    missing: "फसल नहीं मिली",
+    missingLede: "Knowledge पेज से कोई फसल चुनें।",
+    facts: { duration: "अवधि", seed: "बीज दर", spacing: "दूरी", yield: "अनुमानित उपज" },
+  },
+};
+
+const name = (entry) => entry[lang] ?? entry.hinglish;
+const words = () => WORDS[lang];
 
 /* One isometric soil block per stage, with the plant at that stage on top. */
 const SOIL = `
@@ -44,18 +78,11 @@ function stageIcon(kind) {
   return `<svg viewBox="0 0 64 70" aria-hidden="true">${SOIL}${plants[kind] ?? plants.growth}</svg>`;
 }
 
-const STAGE_TINTS = ["#eaf0e3", "#e4ecdc", "#dde7d4", "#d6e2cd", "#cddbc4"];
-
-const FACT_LABELS = {
-  duration: { hi: "अवधि", hinglish: "Avadhi" },
-  seed: { hi: "बीज दर", hinglish: "Beej dar" },
-  spacing: { hi: "दूरी", hinglish: "Doori" },
-  yield: { hi: "अनुमानित उपज", hinglish: "Anumanit upaj" },
-};
+const STAGE_TINTS = ["var(--stage-1)", "var(--stage-2)", "var(--stage-3)", "var(--stage-4)", "var(--stage-5)"];
 
 function factValue(key, value) {
-  if (key === "duration") return `${value} ${lang === "hi" ? "दिन" : "din"}`;
-  if (key === "yield") return `${value} ${lang === "hi" ? "क्विंटल/एकड़" : "quintal/acre"}`;
+  if (key === "duration") return `${value} ${words().days}`;
+  if (key === "yield") return `${value} ${words().yield}`;
   return value;
 }
 
@@ -65,7 +92,7 @@ function factsStrip() {
   list.className = "crop-facts";
   Object.entries(crop.facts).forEach(([key, value]) => {
     const item = document.createElement("div");
-    item.innerHTML = `<dt>${FACT_LABELS[key][lang]}</dt><dd>${factValue(key, value)}</dd>`;
+    item.innerHTML = `<dt>${words().facts[key]}</dt><dd>${factValue(key, value)}</dd>`;
     list.appendChild(item);
   });
   return list;
@@ -83,9 +110,9 @@ function lifecycle() {
       const x = stage.from * scale;
       const w = (stage.to - stage.from) * scale;
       return (
-        `<rect x="${x.toFixed(1)}" y="16" width="${w.toFixed(1)}" height="26" rx="3" fill="${STAGE_TINTS[i % STAGE_TINTS.length]}" stroke="#ffffff" stroke-width="1.5"/>` +
-        `<text x="${(x + w / 2).toFixed(1)}" y="33.5" text-anchor="middle" font-size="11" fill="#3d3d38" font-weight="600">${i + 1}</text>` +
-        `<text x="${(x + w / 2).toFixed(1)}" y="58" text-anchor="middle" font-size="8" fill="#8a8a80">${stage.from}-${stage.to}</text>`
+        `<rect x="${x.toFixed(1)}" y="16" width="${w.toFixed(1)}" height="26" rx="3" style="fill:${STAGE_TINTS[i % STAGE_TINTS.length]};stroke:var(--stage-line)" stroke-width="1.5"/>` +
+        `<text x="${(x + w / 2).toFixed(1)}" y="33.5" text-anchor="middle" font-size="11" style="fill:var(--stage-ink)" font-weight="600">${i + 1}</text>` +
+        `<text x="${(x + w / 2).toFixed(1)}" y="58" text-anchor="middle" font-size="8" style="fill:var(--stage-ink)" opacity="0.55">${stage.from}-${stage.to}</text>`
       );
     })
     .join("");
@@ -94,9 +121,9 @@ function lifecycle() {
   figure.className = "blueprint";
   figure.innerHTML = `
     <svg viewBox="0 0 ${width} 70" role="img" aria-label="${stages
-      .map((stage, i) => `${i + 1}. ${stage.name[lang]} (${stage.from}-${stage.to} ${lang === "hi" ? "दिन" : "din"})`)
+      .map((stage, i) => `${i + 1}. ${stage.name[lang]} (${stage.from}-${stage.to} ${words().days})`)
       .join(", ")}">${bar}</svg>
-    <figcaption>${lang === "hi" ? "दिन लगभग हैं - किस्म, मौसम और सिंचाई से बदलते हैं" : "Din lagbhag hain - kism, mausam aur sinchai se badalte hain"} · ${total} ${lang === "hi" ? "दिन" : "din"}</figcaption>`;
+    <figcaption>${words().approx} · ${total} ${words().days}</figcaption>`;
 
   const list = document.createElement("ol");
   list.className = "stages";
@@ -106,7 +133,7 @@ function lifecycle() {
     item.innerHTML = `
       <div class="stage-icon">${stageIcon(stage.icon)}</div>
       <div class="stage-copy">
-        <p class="stage-head"><span class="stage-no">${i + 1}</span><span class="stage-name">${stage.name[lang]}</span><span class="stage-days">${stage.from}-${stage.to} ${lang === "hi" ? "दिन" : "din"}</span></p>
+        <p class="stage-head"><span class="stage-no">${i + 1}</span><span class="stage-name">${stage.name[lang]}</span><span class="stage-days">${stage.from}-${stage.to} ${words().days}</span></p>
         <p class="stage-text">${stage[lang]}</p>
       </div>`;
     list.appendChild(item);
@@ -114,21 +141,22 @@ function lifecycle() {
 
   const wrapper = document.createElement("section");
   wrapper.className = "lifecycle";
-  wrapper.innerHTML = `<h3 class="block-title">फसल चक्र<span>शुरू से कटाई तक · Crop lifecycle</span></h3>`;
+  wrapper.innerHTML = `<h3 class="block-title">${words().lifecycle[0]}<span>${words().lifecycle[1]}</span></h3>`;
   wrapper.append(figure, list);
   return wrapper;
 }
 
 function render() {
   if (!crop) {
-    titleEl.textContent = "फसल नहीं मिली";
-    ledeEl.textContent = "Knowledge पेज से कोई फसल चुनें।";
+    titleEl.textContent = words().missing;
+    ledeEl.textContent = words().missingLede;
     document.querySelector(".lang-switch").hidden = true;
     bodyEl.replaceChildren();
     sourcesEl.replaceChildren();
     return;
   }
 
+  document.documentElement.lang = lang === "hi" ? "hi" : "en";
   document.title = `${name(crop)} · Knowledge · Farm-House`;
   titleEl.textContent = name(crop);
   ledeEl.textContent = crop.summary[lang];
@@ -161,7 +189,7 @@ function render() {
   sourcesEl.replaceChildren();
   if (crop.sources?.length) {
     const heading = document.createElement("h3");
-    heading.textContent = "स्रोत / Sources";
+    heading.textContent = words().sources;
     sourcesEl.appendChild(heading);
     const list = document.createElement("ul");
     crop.sources.forEach((source) => {

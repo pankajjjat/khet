@@ -38,15 +38,23 @@ sunrise-to-sunset arc for the field's timezone, so its position matches the
 actual time of day. If the request fails the page says so and the rest of the
 site works as before.
 
+## Day and night
+
+The page follows the sun at the field: the site turns dark after sunset and
+light again at sunrise, computed from the farm's coordinates (`theme.js`), so
+it needs no network. At night the light poles around the boundary come on and
+the scene lighting drops to a moonlit level. A small **theme** button in the
+bottom-right corner cycles Auto / Light / Dark, and the choice is remembered.
+
 ## Pages
 
 The menu links the farm scene (`index.html`), the weather (`weather.html`),
 mandi prices (`mandi.html`) and the crop knowledge pages (`knowledge.html`,
 one page per crop at `crop.html?c=<id>`). Mandi prices come from
 `data/mandi.json`, written by `scripts/fetch_mandi.py` (see below). Crop notes
-live in `data/crops.js`, in Hindi and Hinglish, each with a lifecycle
-blueprint, stage-by-stage guidance and its sources; add a crop by appending an
-entry there.
+live in `data/crops.js`, in English, Hindi and Hinglish, each with a
+lifecycle blueprint, stage-by-stage guidance and its sources; add a crop by
+appending an entry there.
 
 ## Layout
 
@@ -64,6 +72,7 @@ khet/
 ├── knowledge.js          renders the crop index
 ├── crop.js               renders one crop in Hindi or Hinglish
 ├── menu.js               the shared dropdown menu
+├── theme.js              day/night from the sun, and the theme override
 ├── data/field.js         generated farm geometry + stats (do not edit)
 ├── data/neighbours.js    generated parcel, bund and road data (do not edit)
 ├── data/crops.js         crop notes, Hindi + Hinglish, with sources
