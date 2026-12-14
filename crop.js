@@ -21,6 +21,10 @@ const WORDS = {
     sources: "Sources",
     missing: "Crop not found",
     missingLede: "Pick a crop from the Knowledge page.",
+    simpler: "In simple words:",
+    season: ["Season", "Month by month"],
+    seasonLegend: ["Sow", "Grow", "Harvest"],
+    glossary: ["Farming words explained", "A small dictionary"],
     facts: { duration: "Duration", seed: "Seed rate", spacing: "Spacing", yield: "Expected yield" },
   },
   hinglish: {
@@ -31,6 +35,10 @@ const WORDS = {
     sources: "Sources",
     missing: "Fasal nahi mili",
     missingLede: "Knowledge page se koi fasal chunein.",
+    simpler: "Aasan shabdon me:",
+    season: ["Mausam", "Mahine ke hisaab se"],
+    seasonLegend: ["Buwai", "Badhna", "Katai"],
+    glossary: ["Kheti ke shabd", "Chhota dictionary"],
     facts: { duration: "Avadhi", seed: "Beej dar", spacing: "Doori", yield: "Anumanit upaj" },
   },
   hi: {
@@ -41,6 +49,10 @@ const WORDS = {
     sources: "स्रोत",
     missing: "फसल नहीं मिली",
     missingLede: "Knowledge पेज से कोई फसल चुनें।",
+    simpler: "आसान शब्दों में:",
+    season: ["मौसम", "महीने के हिसाब से"],
+    seasonLegend: ["बुवाई", "बढ़ना", "कटाई"],
+    glossary: ["खेती के शब्द", "छोटा शब्दकोश"],
     facts: { duration: "अवधि", seed: "बीज दर", spacing: "दूरी", yield: "अनुमानित उपज" },
   },
 };
@@ -79,6 +91,68 @@ function stageIcon(kind) {
 }
 
 const STAGE_TINTS = ["var(--stage-1)", "var(--stage-2)", "var(--stage-3)", "var(--stage-4)", "var(--stage-5)"];
+
+/* One line-icon set for the inputs/outputs diagram. */
+const IO_ICONS = {
+  seed: '<ellipse cx="8" cy="10" rx="3.4" ry="2.2" transform="rotate(-24 8 10)"/><path d="M10 8.4 C11 6.4 12.6 5.4 14 5.6 C13.8 7.2 12.6 8.6 10 8.4Z"/>',
+  manure: '<path d="M2 13.5 C2 8.5 5 5.5 8 5.5 C11 5.5 14 8.5 14 13.5Z"/><path d="M8 5.5 V2.5 M8 3.5 C6.6 3.5 5.6 2.6 5.4 1.4 C6.8 1.4 7.8 2.2 8 3.5 M8 3.5 C9.4 3.5 10.4 2.6 10.6 1.4 C9.2 1.4 8.2 2.2 8 3.5"/>',
+  nutrient: '<path d="M4.5 6 H11.5 L12.5 14 H3.5 Z"/><path d="M5.5 6 V4.5 A2.5 2.5 0 0 1 10.5 4.5 V6"/><path d="M8 8.5 V11.5 M6.5 10 H9.5"/>',
+  water: '<path d="M8 1.8 C8 1.8 3.4 7.2 3.4 10.2 A4.6 4.6 0 0 0 12.6 10.2 C12.6 7.2 8 1.8 8 1.8Z"/>',
+  machine: '<path d="M1.5 11.5 H9.5 V6 H5.5 L3.5 11.5"/><path d="M9.5 8 H13 L14 11.5 H9.5"/><circle cx="4" cy="12.6" r="1.7"/><circle cx="11.5" cy="12.6" r="1.7"/>',
+  root: '<path d="M8 2 C11 2 13 4.6 13 7.4 C13 10.4 11 13.6 8 14.2 C5 13.6 3 10.4 3 7.4 C3 4.6 5 2 8 2Z"/><path d="M8 2 V0.2 M6.4 2.3 C5.4 1.4 4.4 1.2 3.4 1.4 M9.6 2.3 C10.6 1.4 11.6 1.2 12.6 1.4"/>',
+  leaf: '<path d="M13.5 2.5 C8 2 3 5 3 10 C3 11.6 3.8 13 5 13.8 C10 13.8 13.8 9 13.5 2.5Z"/><path d="M3.6 13.4 C6 10 8.6 7.4 11.8 5"/>',
+  clock: '<circle cx="8" cy="8" r="6.2"/><path d="M8 4.4 V8 L10.6 9.6"/>',
+};
+
+/* Inputs and outputs per acre: the numbers behind the crop as a small flow. */
+function inputsOutputs() {
+  const heading = {
+    en: ["Inputs & outputs", "per acre", "Inputs", "Outputs", "Growing season"],
+    hinglish: ["Input aur output", "per acre", "Input", "Output", "Fasal ka samay"],
+    hi: ["इनपुट और आउटपुट", "प्रति एकड़", "इनपुट", "आउटपुट", "फसल की अवधि"],
+  }[lang];
+
+  const column = (items, side) => `
+    <ul class="io-list">
+      ${items
+        .map(
+          (item) => `<li>
+            <span class="io-icon" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round">${IO_ICONS[item.icon] ?? IO_ICONS.seed}</svg></span>
+            <span class="io-label">${item.label[lang]}</span>
+            <span class="io-value">${item.value}</span>
+          </li>`
+        )
+        .join("")}
+    </ul>`;
+
+  const section = document.createElement("section");
+  section.className = "io";
+  section.innerHTML = `
+    <h3 class="block-title">${heading[0]}<span>${heading[1]}</span></h3>
+    <div class="io-grid">
+      <div class="io-col">
+        <h4 class="io-head io-head-in">${heading[2]}</h4>
+        ${column(crop.inputs, "in")}
+      </div>
+      <div class="io-mid" aria-hidden="true">
+        <span class="io-flow">↓</span>
+        <div class="io-field">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 4 C15.5 4 18 7 18 10.5 C18 14.5 15.5 19 12 20 C8.5 19 6 14.5 6 10.5 C6 7 8.5 4 12 4Z"/>
+            <path d="M12 4 V1.5 M10 4.5 C8.8 3.4 7.5 3.1 6.3 3.3 M14 4.5 C15.2 3.4 16.5 3.1 17.7 3.3"/>
+          </svg>
+          <b>1 ACRE</b>
+          <small>${heading[4]}</small>
+        </div>
+        <span class="io-flow">↓</span>
+      </div>
+      <div class="io-col">
+        <h4 class="io-head io-head-out">${heading[3]}</h4>
+        ${column(crop.outputs, "out")}
+      </div>
+    </div>`;
+  return section;
+}
 
 function factValue(key, value) {
   if (key === "duration") return `${value} ${words().days}`;
@@ -135,6 +209,7 @@ function lifecycle() {
       <div class="stage-copy">
         <p class="stage-head"><span class="stage-no">${i + 1}</span><span class="stage-name">${stage.name[lang]}</span><span class="stage-days">${stage.from}-${stage.to} ${words().days}</span></p>
         <p class="stage-text">${stage[lang]}</p>
+        ${plainLine(stage)}
       </div>`;
     list.appendChild(item);
   });
@@ -144,6 +219,58 @@ function lifecycle() {
   wrapper.innerHTML = `<h3 class="block-title">${words().lifecycle[0]}<span>${words().lifecycle[1]}</span></h3>`;
   wrapper.append(figure, list);
   return wrapper;
+}
+
+/* A short "in simple words" line for readers new to farming. */
+function plainLine(stage) {
+  if (!stage.simple) return "";
+  return `<p class="stage-simple"><b>${words().simpler}</b> ${stage.simple[lang]}</p>`;
+}
+
+/* The growing season as a twelve-month strip. */
+function seasonStrip() {
+  if (!crop.season) return null;
+  const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const kind = (month) => {
+    const m = month + 1;
+    if (crop.season.harvest?.includes(m)) return "harvest";
+    if (crop.season.sow?.includes(m)) return "sow";
+    if (crop.season.grow?.includes(m)) return "grow";
+    return "";
+  };
+  const section = document.createElement("section");
+  section.className = "season";
+  section.innerHTML = `
+    <h3 class="block-title">${words().season[0]}<span>${words().season[1]}</span></h3>
+    <ol class="season-strip">
+      ${MONTHS.map(
+        (name, i) => `<li class="${kind(i)}"><span>${name}</span></li>`
+      ).join("")}
+    </ol>
+    <p class="season-legend">
+      <span class="sow">${words().seasonLegend[0]}</span>
+      <span class="grow">${words().seasonLegend[1]}</span>
+      <span class="harvest">${words().seasonLegend[2]}</span>
+    </p>`;
+  return section;
+}
+
+/* A small dictionary for words a first-time farmer meets. */
+function glossary() {
+  if (!crop.terms?.length) return null;
+  const section = document.createElement("section");
+  section.className = "glossary";
+  section.innerHTML = `
+    <h3 class="block-title">${words().glossary[0]}<span>${words().glossary[1]}</span></h3>
+    <dl>
+      ${crop.terms
+        .map(
+          (item) =>
+            `<div><dt>${item.term[lang]}</dt><dd>${item.meaning[lang]}</dd></div>`
+        )
+        .join("")}
+    </dl>`;
+  return section;
 }
 
 function render() {
@@ -174,6 +301,9 @@ function render() {
     bodyEl.appendChild(photo);
   }
   if (crop.facts) bodyEl.appendChild(factsStrip());
+  if (crop.inputs?.length && crop.outputs?.length) bodyEl.appendChild(inputsOutputs());
+  const season = seasonStrip();
+  if (season) bodyEl.appendChild(season);
   if (crop.stages?.length) bodyEl.appendChild(lifecycle());
   crop.sections.forEach((section) => {
     const article = document.createElement("article");
@@ -185,6 +315,9 @@ function render() {
     article.append(heading, text);
     bodyEl.appendChild(article);
   });
+
+  const glossaryBlock = glossary();
+  if (glossaryBlock) bodyEl.appendChild(glossaryBlock);
 
   sourcesEl.replaceChildren();
   if (crop.sources?.length) {

@@ -1510,3 +1510,590 @@ body.page.dark {
 body.dark ::selection {
   background: rgba(168, 197, 143, 0.35);
 }
+
+/* Inputs and outputs per acre: two lists either side of the field. */
+.io {
+  margin: 0 0 34px;
+}
+
+.io-grid {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 18px;
+  align-items: start;
+}
+
+.io-head {
+  margin: 0 0 8px;
+  font-size: 9px;
+  font-weight: 400;
+  letter-spacing: 0.19em;
+  text-transform: uppercase;
+  color: rgba(0, 0, 0, 0.6);
+}
+
+.io-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--rule);
+}
+
+.io-list li {
+  display: grid;
+  grid-template-columns: 18px 1fr auto;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.io-icon {
+  display: inline-flex;
+  width: 16px;
+  height: 16px;
+  color: var(--green);
+}
+
+.io-icon svg {
+  width: 100%;
+  height: 100%;
+}
+
+.io-label {
+  font-size: 12px;
+}
+
+.io-value {
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: rgba(0, 0, 0, 0.6);
+  text-align: right;
+}
+
+.io-mid {
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+  padding-top: 26px;
+}
+
+.io-flow {
+  color: var(--green);
+  font-size: 14px;
+}
+
+.io-field {
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+  width: 96px;
+  padding: 12px 8px;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  text-align: center;
+}
+
+.io-field svg {
+  width: 26px;
+  height: 26px;
+  color: var(--green);
+}
+
+.io-field b {
+  font-size: 11px;
+  letter-spacing: 0.19em;
+}
+
+.io-field small {
+  font-size: 8px;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: rgba(0, 0, 0, 0.6);
+}
+
+body.dark .io-head,
+body.dark .io-value,
+body.dark .io-field small {
+  color: rgba(255, 255, 255, 0.62);
+}
+
+@media (max-width: 640px) {
+  .io-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .io-mid {
+    padding-top: 0;
+    grid-template-columns: auto auto auto;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .io-flow {
+    transform: rotate(-90deg);
+  }
+}
+
+/* Plain-language stage notes, the season strip and the glossary. */
+.stage-simple {
+  max-width: 64ch;
+  margin: 6px 0 0;
+  padding-left: 10px;
+  border-left: 1px solid var(--rule);
+  font-size: 12px;
+  font-style: italic;
+  line-height: 1.6;
+  color: rgba(0, 0, 0, 0.72);
+}
+
+.stage-simple b {
+  font-style: normal;
+  font-weight: 400;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  font-size: 9px;
+}
+
+.season {
+  margin: 0 0 34px;
+}
+
+.season-strip {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 4px;
+  margin: 0 0 10px;
+  padding: 0;
+  list-style: none;
+}
+
+.season-strip li {
+  display: grid;
+  place-items: center;
+  height: 34px;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  font-size: 8.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(0, 0, 0, 0.55);
+}
+
+.season-strip .sow {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: #fff;
+}
+
+.season-strip .grow {
+  background: rgba(111, 138, 91, 0.18);
+  color: var(--ink);
+}
+
+.season-strip .harvest {
+  border-color: var(--green);
+  background: var(--green);
+  color: #fff;
+}
+
+.season-legend {
+  display: flex;
+  gap: 16px;
+  margin: 0;
+  font-size: 9px;
+  letter-spacing: 0.19em;
+  text-transform: uppercase;
+}
+
+.season-legend span::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border: 1px solid var(--rule);
+  vertical-align: -1px;
+}
+
+.season-legend .sow::before {
+  background: var(--ink);
+}
+
+.season-legend .grow::before {
+  background: rgba(111, 138, 91, 0.35);
+}
+
+.season-legend .harvest::before {
+  background: var(--green);
+}
+
+.glossary {
+  margin: 10px 0 0;
+}
+
+.glossary dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 1px;
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  background: var(--rule);
+}
+
+.glossary dl > div {
+  padding: 12px 14px;
+  background: #fff;
+}
+
+.glossary dt {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.glossary dd {
+  margin: 4px 0 0;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: rgba(0, 0, 0, 0.7);
+}
+
+body.dark .stage-simple,
+body.dark .glossary dd {
+  color: rgba(255, 255, 255, 0.72);
+}
+
+body.dark .glossary dl > div {
+  background: #14170f;
+}
+
+body.dark .season-strip .sow {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: #0d0f0b;
+}
+
+body.dark .season-strip li {
+  color: rgba(255, 255, 255, 0.6);
+}
+
+@media (max-width: 560px) {
+  .season-strip {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+/* Field records: the journal */
+.records-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 14px;
+  margin: 0 0 22px;
+}
+
+.records-toolbar label,
+.record-form label {
+  display: grid;
+  gap: 5px;
+  font-size: 9px;
+  letter-spacing: 0.19em;
+  text-transform: uppercase;
+}
+
+.records-toolbar select,
+.record-form input,
+.record-form select {
+  padding: 8px 10px;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+  letter-spacing: 0;
+}
+
+.records-actions {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.records-actions button,
+.file-btn {
+  padding: 8px 12px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 9px;
+  letter-spacing: 0.19em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.records-actions button:hover,
+.file-btn:hover {
+  border-color: var(--ink);
+}
+
+.records-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1px;
+  margin: 0 0 22px;
+  overflow: hidden;
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  background: var(--rule);
+}
+
+.records-stats > div {
+  padding: 12px 14px;
+  background: #fff;
+}
+
+.records-stats dt {
+  color: rgba(0, 0, 0, 0.6);
+  font-size: 9px;
+  letter-spacing: 0.19em;
+  text-transform: uppercase;
+}
+
+.records-stats dd {
+  margin: 6px 0 0;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+
+.record-form {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0 0 26px;
+  padding: 16px;
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+}
+
+.record-form .wide {
+  grid-column: span 2;
+}
+
+.record-form button {
+  align-self: end;
+  justify-self: start;
+  padding: 9px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #fff;
+  font: inherit;
+  font-size: 9.5px;
+  letter-spacing: 0.19em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.row-delete {
+  padding: 4px 8px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 8.5px;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.row-delete:hover {
+  border-color: var(--ink);
+}
+
+body.dark .records-toolbar select,
+body.dark .record-form input,
+body.dark .record-form select,
+body.dark .records-stats > div {
+  background: #14170f;
+  color: var(--ink);
+}
+
+body.dark .records-stats dt {
+  color: rgba(255, 255, 255, 0.62);
+}
+
+body.dark .record-form button {
+  background: var(--ink);
+  color: #0d0f0b;
+}
+
+@media (max-width: 640px) {
+  .records-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .record-form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .record-form .wide {
+    grid-column: span 2;
+  }
+}
+
+/* Records: filters, chart, edit and undo */
+.rec-search input {
+  min-width: 160px;
+}
+
+.records-chart {
+  margin: 0 0 26px;
+}
+
+.chart-bars {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 6px;
+  align-items: end;
+  height: 96px;
+  padding-top: 8px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.chart-month {
+  display: grid;
+  grid-template-rows: 1fr 14px;
+  gap: 4px;
+  height: 100%;
+  min-width: 0;
+}
+
+.chart-bars-pair {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 2px;
+  min-height: 0;
+}
+
+.chart-bars-pair i {
+  width: 6px;
+  min-height: 1px;
+  border-radius: 2px 2px 0 0;
+}
+
+.chart-bars-pair .spend {
+  background: var(--ink);
+}
+
+.chart-bars-pair .earn {
+  background: var(--green);
+}
+
+.chart-label {
+  overflow: hidden;
+  font-size: 8px;
+  letter-spacing: 0.08em;
+  text-align: center;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: rgba(0, 0, 0, 0.55);
+}
+
+.records-table .data-table {
+  display: block;
+  max-height: 460px;
+  overflow-y: auto;
+}
+
+.records-table thead th {
+  position: sticky;
+  top: 0;
+  background: #fff;
+}
+
+.row-actions {
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
+}
+
+.row-button {
+  padding: 4px 8px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 8.5px;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.row-button:hover {
+  border-color: var(--ink);
+}
+
+.inline-undo {
+  margin-left: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: inherit;
+  letter-spacing: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+#rec-cancel {
+  border: 1px solid var(--rule);
+  background: none;
+  color: var(--ink);
+}
+
+body.dark .records-table thead th {
+  background: #0d0f0b;
+}
+
+body.dark .chart-label {
+  color: rgba(255, 255, 255, 0.62);
+}
+
+body.dark .chart-bars-pair .spend {
+  background: #f2f2ea;
+}
+
+body.dark #rec-cancel {
+  color: var(--ink);
+}
+
+/* Records: the extra data line and the wider stats grid */
+.row-meta {
+  display: block;
+  margin-top: 3px;
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgba(0, 0, 0, 0.55);
+}
+
+.records-stats {
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+}
+
+body.dark .row-meta {
+  color: rgba(255, 255, 255, 0.6);
+}

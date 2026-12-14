@@ -92,6 +92,15 @@ setInterval(() => {
   if (mode === "auto") apply();
 }, 60000);
 
+/* Install as an app and keep working offline (sw.js caches the site). */
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("sw.js").catch(() => {
+      /* No offline cache (an insecure origin, or blocked); the site works anyway. */
+    });
+  });
+}
+
 if (new URLSearchParams(window.location.search).has("debug")) {
   window.__theme = { solarAltitude, isNight, setMode, mode: () => mode };
 }

@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#ffffff" />
+  <title>Records · Farm-House</title>
+  <meta name="description" content="A field journal: sowing, water, fertiliser, harvest and costs per field." />
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="preload" href="assets/instrument-serif.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="style.css" />
+  <script type="module" src="theme.js"></script>
+</head>
+<body class="page">
+  <header class="page-head">
+    <nav class="menu" aria-label="Site">
+      <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="menu-list" aria-label="Menu">
+        <span></span><span></span><span></span>
+      </button>
+      <div class="menu-list" id="menu-list" hidden>
+        <div class="menu-links">
+          <a href="index.html">Farm</a>
+          <a href="weather.html">Weather</a>
+          <a href="records.html" aria-current="page">Records</a>
+          <a href="mandi.html">Mandi</a>
+          <a href="knowledge.html">Knowledge</a>
+        </div>
+      </div>
+    </nav>
+    <a class="brand" href="index.html">
+      <span class="brand-dot" aria-hidden="true"></span>
+      <h1>Farm-House</h1>
+    </a>
+  </header>
+
+  <main class="page-body">
+    <h2 class="page-title">Records</h2>
+    <p class="page-lede">
+      The field journal: what was sown, watered, sprayed, harvested or sold, and what it
+      cost. Entries stay on this device, so export them to keep a copy.
+    </p>
+
+    <section class="records-toolbar" aria-label="Filter and copy">
+      <label>Field<select id="rec-field"></select></label>
+      <label>Activity<select id="rec-activity-filter"></select></label>
+      <label>Crop<select id="rec-crop-filter"></select></label>
+      <label>From<input id="rec-from" type="date" /></label>
+      <label>To<input id="rec-to" type="date" /></label>
+      <label class="rec-search">Search<input id="rec-search" type="search" placeholder="crop or note" /></label>
+      <label>Sort<select id="rec-sort">
+        <option value="date-desc">Newest</option>
+        <option value="date-asc">Oldest</option>
+        <option value="cost-desc">Cost, high</option>
+        <option value="cost-asc">Cost, low</option>
+      </select></label>
+      <span class="records-actions">
+        <button type="button" id="rec-export">Export JSON</button>
+        <button type="button" id="rec-export-csv">Export CSV</button>
+        <label class="file-btn">Import<input id="rec-import" type="file" accept="application/json,.json" hidden /></label>
+      </span>
+    </section>
+
+    <dl class="records-stats" id="rec-stats"></dl>
+
+    <section class="records-chart">
+      <h3 class="block-title">Spending<span>last 12 months</span></h3>
+      <div class="chart-bars" id="rec-chart"></div>
+    </section>
+
+    <form class="record-form" id="rec-form">
+      <label>Date<input name="date" type="date" required /></label>
+      <label>Field<select name="field"></select></label>
+      <label>Activity<select name="activity"></select></label>
+      <label>Crop<input name="crop" type="text" list="rec-crops" placeholder="e.g. Wheat" maxlength="40" /></label>
+      <label>Quantity<input name="quantity" type="text" inputmode="decimal" placeholder="e.g. 40" maxlength="20" /></label>
+      <label>Unit<select name="unit"></select></label>
+      <label>Amount (₹)<input name="cost" type="number" min="0" step="any" inputmode="decimal" placeholder="cost or income" /></label>
+      <label>Payment<select name="method"></select></label>
+      <label>Status<select name="status"></select></label>
+      <label>Machine<select name="machine"></select></label>
+      <label>Labour (people)<input name="labour" type="number" min="0" step="1" inputmode="numeric" /></label>
+      <label>Party<input name="party" type="text" maxlength="40" placeholder="buyer, seller or shop" /></label>
+      <label class="wide">Note<input name="note" type="text" maxlength="140" placeholder="Optional" /></label>
+      <button type="submit" id="rec-submit">Add record</button>
+      <button type="button" id="rec-cancel" hidden>Cancel</button>
+    </form>
+    <datalist id="rec-crops"></datalist>
+
+    <div class="table-wrap records-table">
+      <table class="data-table" id="rec-table">
+        <thead>
+          <tr><th>Date</th><th>Field</th><th>Activity</th><th>Crop</th><th>Qty</th><th class="num">Amount</th><th>Note</th><th></th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="empty" id="rec-empty" hidden>No records match. Add one above, or clear the filters.</p>
+    <p class="source-note" id="rec-note" role="status" aria-live="polite"></p>
+  </main>
+
+  <script src="menu.js"></script>
+  <script type="module" src="records.js"></script>
+</body>
+</html>

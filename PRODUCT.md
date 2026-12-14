@@ -29,7 +29,7 @@ Confirmed in the codebase:
 - **Farm scene** (`index.html`): an orbiting 3D drone view of the surveyed holding with Farm / All fields extents, click-to-circle the farm house, and a Khasra papers dialog. `?still` freezes the orbit; `?debug` exposes `window.__khet`.
 - **Weather** (`weather.html`): current conditions, the sun on its real sunrise-to-sunset arc, detail tiles and a seven-day forecast from Open-Meteo, refreshed every ten minutes, with a graceful failure message.
 - **Mandi** (`mandi.html`): daily prices and monthly district history with commodity / district / year filters.
-- **Knowledge** (`knowledge.html`, `crop.html?c=<id>`): a crop index and one page per crop in Hindi and Hinglish, with a lifecycle blueprint, stage-by-stage guidance, key facts, sources and a language switch. Crops are `wheat, paddy, maize, gram, mustard, potato, onion, tomato`, grouped as `cereal, pulse, oilseed, vegetable`.
+- **Knowledge** (`knowledge.html`, `crop.html?c=<id>`): a crop index and one page per crop in Hindi and Hinglish, with a lifecycle blueprint, stage-by-stage guidance, key facts, sources and a language switch. Crops are `wheat, paddy, maize, gram, mustard, potato, onion, tomato, beetroot`, grouped as `cereal, pulse, oilseed, vegetable`.
 - A shared dropdown menu on every page, accessible labels, and a no-JavaScript / no-3D fallback.
 
 Constraints:
