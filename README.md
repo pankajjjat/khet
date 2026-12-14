@@ -98,6 +98,27 @@ python3 scripts/build_web_data.py --out ~/khet/data/field.js
 Then commit `data/field.js` here. The script projects lon/lat to a local metre
 frame about the field centroid and prints the vertex count and extent.
 
+## Importing an updated KML
+
+`scripts/import_kml.py` rebuilds `data/neighbours.js` from a surveyed KML
+(needs Shapely 2.x):
+
+```bash
+python3 scripts/import_kml.py --kml "~/Downloads/Untitled map project.kml"
+```
+
+The farm ring ("Khet area") must match `data/field.js` exactly - it is the
+anchor and is never moved. Every other polygon becomes a field: corners are
+welded, the rings are polygonised into one clean coverage (no overlap, no gap),
+shared sides become bunds, and the road polygon is split into its three bands.
+It writes nothing unless the coverage checks pass; use `--no-write` to inspect a
+run, or `--out` to write elsewhere.
+
+Add `--write-kml path/to/fixed.kml` to also write the corrected field rings
+back to a KML - two fields then share one boundary line instead of two nearly
+parallel ones. `data/source/khet-neighbours-2026-12-fixed.kml` is that output
+for the December 2026 survey.
+
 ## Regenerating the parcels and the road
 
 The uncle's fields and the village road come from `scripts/build_neighbours.py`

@@ -3,7 +3,7 @@
    Pages are fetched fresh when online and fall back to the cache offline.
    Assets come from the cache immediately and refresh in the background.
    Bump CACHE when the cached files change so old copies are dropped. */
-const CACHE = "khet-v3";
+const CACHE = "khet-v5";
 
 const CORE = [
   "./",
@@ -40,13 +40,19 @@ const CORE = [
   "assets/icon-512.png",
 ];
 
-self.addEventListener("install", (event) => {
-  event.waitUntil(
-    caches
-      .open(CACHE)
-      .then((cache) => cache.addAll(CORE))
-      .then(() => self.skipWaiting())
+/* Pre-cache from the network, not from a possibly stale HTTP cache. */
+async function precache() {
+  const cache = await caches.open(CACHE);
+  await Promise.all(
+    CORE.map(async (url) => {
+      const response = await fetch(url, { cache: "reload" });
+      if (response.ok) await cache.put(url, response);
+    })
   );
+}
+
+self.addEventListener("install", (event) => {
+  event.waitUntil(precache().then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", (event) => {
@@ -67,7 +73,7 @@ self.addEventListener("fetch", (event) => {
 
   if (request.mode === "navigate") {
     event.respondWith(
-      fetch(request)
+      fetch(request, { cache: "no-store" })
         .then((response) => {
           const copy = response.clone();
           caches.open(CACHE).then((cache) => cache.put(request, copy));
@@ -89,11 +95,11 @@ self.addEventListener("fetch", (event) => {
     request.destination === "script" ||
     request.destination === "style" ||
     request.destination === "document" ||
-    url.pathname.endsWith(".html");
+    /\.(html|js|mjs|css|json|webmanifest)$/.test(url.pathname);
 
   if (freshFirst) {
     event.respondWith(
-      fetch(request)
+      fetch(request, { cache: "no-store" })
         .then((response) => {
           if (response.ok) {
             const copy = response.clone();

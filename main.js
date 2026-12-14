@@ -1565,6 +1565,19 @@ function roadBandMesh(ring, y, material) {
   geometry.setIndex(indices);
   geometry.computeVertexNormals();
 
+  /* The band's winding depends on how the ring was traced, so flip it if the
+     first normal points down - a downward road is invisible. */
+  const normal = geometry.getAttribute("normal");
+  if (normal.getY(0) < 0) {
+    for (let i = 0; i < indices.length; i += 3) {
+      const mid = indices[i + 1];
+      indices[i + 1] = indices[i + 2];
+      indices[i + 2] = mid;
+    }
+    geometry.setIndex(indices);
+    geometry.computeVertexNormals();
+  }
+
   const mesh = new THREE.Mesh(geometry, material);
   mesh.receiveShadow = true;
   return mesh;
@@ -1939,8 +1952,8 @@ const parcelMaterial = new THREE.MeshStandardMaterial({
   metalness: 0,
 });
 
-/* No name or area labels are drawn: in the All fields view the parcels are
-   meant to read as land, not as a diagram. */
+/* No name or area labels are drawn: the parcels are meant to read as land,
+   not as a diagram. */
 
 NEIGHBOURS.parcels.forEach((parcel) => {
   /* `ground` is the corrected ring and neighbouring fields share the same line.
@@ -1981,6 +1994,66 @@ const bundBars = NEIGHBOURS.bunds.map(([x1, z1, x2, z2]) => {
 
 const bundMaterial = new THREE.MeshStandardMaterial({ color: 0xa8946f, roughness: 1, metalness: 0 });
 parcelGroup.add(instancedBars(bundBars, bundMaterial));
+
+/* -------------------------------------------------------------------------- */
+/*  Green haze beyond the survey                                              */
+/* -------------------------------------------------------------------------- */
+
+/* A soft green ground around the fields that fades out from 150 m beyond
+   their edge, so the mapped village reads as continuing instead of stopping
+   on white. The shape comes from the real field rings, blurred. */
+const HAZE_METRES = 1600;
+const HAZE_PX = 1024;
+const HAZE_FADE_M = 150;
+const hazeCentreX = (NEIGHBOURS.extent.min_x + NEIGHBOURS.extent.max_x) / 2;
+const hazeCentreZ = (NEIGHBOURS.extent.min_z + NEIGHBOURS.extent.max_z) / 2;
+
+const hazeCanvas = document.createElement("canvas");
+hazeCanvas.width = hazeCanvas.height = HAZE_PX;
+{
+  const ctx = hazeCanvas.getContext("2d");
+  const perMetre = HAZE_PX / HAZE_METRES;
+  const half = HAZE_METRES / 2;
+  /* Plane v runs from +z (top of the image) to -z, x left to right. */
+  const sx = (x) => (x - hazeCentreX + half) * perMetre;
+  const sy = (z) => (half - (z - hazeCentreZ)) * perMetre;
+
+  const land = new Path2D();
+  [...NEIGHBOURS.parcels.map((parcel) => parcel.ground), FIELD.boundary].forEach((ring) => {
+    ring.forEach(([x, z], i) => {
+      if (i === 0) land.moveTo(sx(x), sy(z));
+      else land.lineTo(sx(x), sy(z));
+    });
+    land.closePath();
+  });
+
+  ctx.filter = `blur(${Math.round(HAZE_FADE_M * perMetre)}px)`;
+  ctx.fillStyle = "rgba(118, 143, 96, 0.78)";
+  ctx.fill(land);
+  ctx.filter = "none";
+
+  /* Let the plane's own edges vanish, so no square ever shows. */
+  const edge = ctx.createRadialGradient(512, 512, 240, 512, 512, 512);
+  edge.addColorStop(0, "rgba(0, 0, 0, 0)");
+  edge.addColorStop(1, "rgba(0, 0, 0, 1)");
+  ctx.globalCompositeOperation = "destination-out";
+  ctx.fillStyle = edge;
+  ctx.fillRect(0, 0, HAZE_PX, HAZE_PX);
+  ctx.globalCompositeOperation = "source-over";
+}
+const hazeTexture = new THREE.CanvasTexture(hazeCanvas);
+hazeTexture.colorSpace = THREE.SRGBColorSpace;
+const hazeMaterial = new THREE.MeshBasicMaterial({
+  map: hazeTexture,
+  transparent: true,
+  depthWrite: false,
+  opacity: 1,
+});
+const haze = new THREE.Mesh(new THREE.PlaneGeometry(HAZE_METRES, HAZE_METRES), hazeMaterial);
+haze.rotation.x = -Math.PI / 2;
+haze.position.set(hazeCentreX, -0.08, hazeCentreZ);
+haze.renderOrder = -1;
+scene.add(haze);
 
 const shadowPlane = new THREE.Mesh(
   new THREE.PlaneGeometry(2000, 2000),
@@ -2024,6 +2097,7 @@ function setNight(night) {
   sun.color.setHex(night ? 0xaec2e0 : 0xfff4e2);
   fill.intensity = night ? 0.06 : 0.35;
   lampHeadMaterial.emissiveIntensity = night ? 2.6 : 0.12;
+  hazeMaterial.opacity = night ? 0.22 : 1;
   lampLights.forEach((light) => {
     light.visible = night;
   });
@@ -2038,13 +2112,6 @@ setNight(document.body.classList.contains("dark"));
 
 const FARM_TARGET = new THREE.Vector3(0, 2, 0);
 const HOUSE_TARGET = roomToWorld(0, 0, 3.4);
-
-/* The centre of the whole holding, used by the wider "All fields" view. */
-const ALL_TARGET = new THREE.Vector3(
-  (NEIGHBOURS.extent.min_x + NEIGHBOURS.extent.max_x) / 2,
-  2,
-  (NEIGHBOURS.extent.min_z + NEIGHBOURS.extent.max_z) / 2
-);
 
 const polar = THREE.MathUtils.degToRad(57);
 const azimuth = THREE.MathUtils.degToRad(-25);
@@ -2158,36 +2225,11 @@ function framedPosition(dir, config) {
   return { target, position };
 }
 
-/* Parcels for the wider view: top and bottom vertices of every field. */
-function parcelFitPoints() {
-  const points = [];
-  NEIGHBOURS.parcels.forEach((parcel) => {
-    parcel.ground.forEach(([x, z]) => {
-      points.push(
-        new THREE.Vector3(x, PARCEL_TOP + BUND_H, z),
-        new THREE.Vector3(x, PARCEL_TOP - PARCEL_DEPTH, z)
-      );
-    });
-  });
-  return points;
-}
-
-function allFitPoints() {
-  return fitPoints().concat(parcelFitPoints());
-}
-
 const VIEWS = {
   farm: {
     points: fitPoints,
     target: FARM_TARGET,
     fact: `${s.area_ac.toFixed(3)} acres <span>·</span> ${s.area_ha.toFixed(3)} ha`,
-  },
-  all: {
-    points: allFitPoints,
-    target: ALL_TARGET,
-    fact: `${(s.area_ac + NEIGHBOURS.area_ac).toFixed(2)} acres <span>·</span> ${
-      NEIGHBOURS.count + 1
-    } fields`,
   },
   house: {
     points: houseFitPoints,
@@ -2240,6 +2282,7 @@ function setView(name, { instant = false } = {}) {
   const { target: toTarget, position: toPosition } = framedPosition(dir.normalize(), config);
 
   view = name;
+  document.body.dataset.view = name;
   areaEl.innerHTML = config.fact;
   markView(name);
   controls.autoRotateSpeed = name === "house" ? 0.32 : 0.45;
