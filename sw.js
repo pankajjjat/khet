@@ -3,7 +3,7 @@
    Pages are fetched fresh when online and fall back to the cache offline.
    Assets come from the cache immediately and refresh in the background.
    Bump CACHE when the cached files change so old copies are dropped. */
-const CACHE = "khet-v5";
+const CACHE = "khet-v6";
 
 const CORE = [
   "./",
@@ -27,12 +27,14 @@ const CORE = [
   "data/field.js",
   "data/neighbours.js",
   "data/crops.js",
+  "data/satellite.js",
   "data/mandi.json",
   "data/mandi-history.json",
   "vendor/three.module.js",
   "vendor/three.core.min.js",
   "vendor/addons/OrbitControls.js",
   "assets/instrument-serif.woff2",
+  "assets/satellite.jpg",
   "assets/khasra-535.png",
   "assets/khasra-536.png",
   "assets/khasra-537.png",
