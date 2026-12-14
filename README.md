@@ -12,6 +12,11 @@ the weather, mandi prices, a field journal and crop notes in one place.
 
 **Live:** <https://pankajjjat.github.io/khet/>
 
+![The farm view](docs/farm.jpg)
+
+*The farm view by day. After sunset the site turns dark and the boundary lamps
+switch on - see [the night view](docs/farm-night.jpg).*
+
 ## Run locally
 
 ```bash
