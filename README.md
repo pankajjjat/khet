@@ -6,8 +6,7 @@ Rajasthan, as the Khasra papers record it.
 
 The front page is a slow orbiting drone view of the holding. Its boundary,
 pond, gate, fence line, running track and village road come from surveyed KML -
-nothing is drawn by hand. Around it sit the neighbouring fields, and around
-those the village on satellite imagery. The rest of the site keeps the papers,
+nothing is drawn by hand. Around it sit the neighbouring fields. The rest of the site keeps the papers,
 the weather, mandi prices, a field journal and crop notes in one place.
 
 **Live:** <https://pankajjjat.github.io/khet/>
@@ -48,14 +47,6 @@ At night the boundary lamps switch on and the scene drops to moonlight. A small
 button in the bottom-right corner cycles Auto / Light / Dark and remembers the
 choice.
 
-## Satellite imagery
-
-The farm view lies on one georeferenced satellite image of the village
-(`assets/satellite.jpg`, 3 km square), fetched once by
-`scripts/fetch_satellite.py` from Esri World Imagery and committed - so the site
-needs no key and no network at runtime. Credit: **Imagery © Esri, Maxar,
-Earthstar Geographics**.
-
 ## Layout
 
 ```
@@ -81,12 +72,11 @@ khet/
 │   ├── field.js            farm geometry + stats (generated, do not edit)
 │   ├── neighbours.js       fields, bunds and road (generated, do not edit)
 │   ├── crops.js            crop notes, three languages, with sources
-│   ├── satellite.js        bounds of the satellite image
 │   ├── mandi.json          today's mandi rates
 │   ├── mandi-history.json  monthly mandi archive
 │   └── source/             the surveyed KML files
 ├── scripts/             data pipelines (see below)
-├── assets/              font, Khasra papers, satellite image, icons
+├── assets/              font, Khasra papers and app icons
 ├── vendor/              three.js r180 + OrbitControls (local, offline)
 └── favicon.svg|ico, .nojekyll
 ```
@@ -103,7 +93,6 @@ All scripts are plain Python 3; the survey ones need Shapely 2.x
 | `verify_coverage.py` | a KML | a report; exits non-zero on overlap, gap or unshared side |
 | `fetch_mandi.py` | data.gov.in (key needed) | `data/mandi.json` |
 | `fetch_mandi_history.py` | CEDA, Ashoka University | `data/mandi-history.json` |
-| `fetch_satellite.py` | Esri World Imagery | `assets/satellite.jpg`, `data/satellite.js` |
 
 ### Importing an updated KML
 

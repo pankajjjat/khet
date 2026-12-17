@@ -2,7 +2,6 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/OrbitControls.js";
 import { FIELD } from "./data/field.js";
 import { NEIGHBOURS } from "./data/neighbours.js";
-import { SATELLITE } from "./data/satellite.js";
 
 /* -------------------------------------------------------------------------- */
 /*  Small helpers                                                             */
@@ -2056,34 +2055,6 @@ haze.position.set(hazeCentreX, -0.08, hazeCentreZ);
 haze.renderOrder = -1;
 scene.add(haze);
 
-/* -------------------------------------------------------------------------- */
-/*  Satellite layer                                                          */
-/* -------------------------------------------------------------------------- */
-
-/* One georeferenced image of the village (fetched once by
-   scripts/fetch_satellite.py), laid under the survey. No key and no network at
-   runtime. */
-const SAT_KX = 111320 * Math.cos((FIELD.origin.lat * Math.PI) / 180);
-const SAT_KY = 110574;
-const satWidth = (SATELLITE.lon_max - SATELLITE.lon_min) * SAT_KX;
-const satDepth = (SATELLITE.lat_max - SATELLITE.lat_min) * SAT_KY;
-const satelliteTexture = new THREE.TextureLoader().load(SATELLITE.image);
-satelliteTexture.colorSpace = THREE.SRGBColorSpace;
-satelliteTexture.anisotropy = renderer.capabilities.getMaxAnisotropy();
-const satelliteMaterial = new THREE.MeshBasicMaterial({
-  map: satelliteTexture,
-  toneMapped: false,
-});
-const satellite = new THREE.Mesh(new THREE.PlaneGeometry(satWidth, satDepth), satelliteMaterial);
-satellite.rotation.x = -Math.PI / 2;
-satellite.position.set(
-  ((SATELLITE.lon_min + SATELLITE.lon_max) / 2 - FIELD.origin.lon) * SAT_KX,
-  -0.07,
-  -((SATELLITE.lat_min + SATELLITE.lat_max) / 2 - FIELD.origin.lat) * SAT_KY
-);
-scene.add(satellite);
-haze.visible = false;
-
 const shadowPlane = new THREE.Mesh(
   new THREE.PlaneGeometry(2000, 2000),
   new THREE.ShadowMaterial({ opacity: 0.16 })
@@ -2127,7 +2098,6 @@ function setNight(night) {
   fill.intensity = night ? 0.06 : 0.35;
   lampHeadMaterial.emissiveIntensity = night ? 2.6 : 0.12;
   hazeMaterial.opacity = night ? 0.22 : 1;
-  satelliteMaterial.color.setScalar(night ? 0.45 : 1);
   lampLights.forEach((light) => {
     light.visible = night;
   });

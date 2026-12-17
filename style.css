@@ -45,7 +45,9 @@ body {
 }
 
 body {
-  background: #fff;
+  /* The rendered colour of the uncle fields, so the surveyed land reads as
+     one continuous ground. */
+  background: #869e59;
   color: var(--ink);
   font-family: var(--sans);
   overflow: hidden;
@@ -1413,7 +1415,7 @@ body.dark {
   --stage-5: #2d3a27;
   --stage-line: #0d0f0b;
   --stage-ink: #f2f2ea;
-  background: #0d0f0b;
+  background: #10140d;
   color: var(--ink);
 }
 
