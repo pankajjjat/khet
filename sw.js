@@ -3,7 +3,7 @@
    Pages are fetched fresh when online and fall back to the cache offline.
    Assets come from the cache immediately and refresh in the background.
    Bump CACHE when the cached files change so old copies are dropped. */
-const CACHE = "khet-v8";
+const CACHE = "khet-v9";
 
 const CORE = [
   "./",

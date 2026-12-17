@@ -60,6 +60,9 @@ toggle.className = "theme-toggle";
 function apply() {
   const dark = mode === "dark" || (mode === "auto" && isNight());
   document.body.classList.toggle("dark", dark);
+  /* Tint the phone's address bar to what is actually on screen. */
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.content = dark ? "#10140d" : document.querySelector("#stage") ? "#869e59" : "#ffffff";
   toggle.innerHTML = ICONS[mode === "auto" ? "auto" : mode];
   const label =
     mode === "auto"

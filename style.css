@@ -16,14 +16,35 @@
   --stage-line: #ffffff;
   --stage-ink: #3d3d38;
   --rule: rgba(0, 0, 0, 0.14);
+  --muted: rgba(0, 0, 0, 0.62);
   --green: #6f8a5b;
+  --green-deep: #556b44;
   --pad: clamp(20px, 3.4vw, 46px);
+  color-scheme: light;
   --sans: "Adwaita Sans", "Liberation Sans", ui-sans-serif, system-ui, -apple-system,
     "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
 }
 
 * {
   box-sizing: border-box;
+}
+
+/* One focus ring from the palette, so every control shows the same thing. */
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
+input,
+select,
+textarea {
+  accent-color: var(--green);
+  caret-color: var(--ink);
 }
 
 .sr-only {
@@ -212,7 +233,7 @@ h1 {
   font-size: 9.5px;
   letter-spacing: 0.19em;
   text-transform: uppercase;
-  color: rgba(0, 0, 0, 0.55);
+  color: var(--muted);
 }
 
 .wx-sun {
@@ -302,7 +323,7 @@ h1 {
 }
 
 .wx-tile dt {
-  color: rgba(0, 0, 0, 0.6);
+  color: var(--muted);
   font-size: 10px;
   letter-spacing: 0.19em;
   text-transform: uppercase;
@@ -356,12 +377,12 @@ h1 {
 }
 
 .fd-low {
-  color: rgba(0, 0, 0, 0.55);
+  color: var(--muted);
 }
 
 .fd-rain {
-  color: rgba(0, 0, 0, 0.55);
-  font-size: 8.5px;
+  color: var(--muted);
+  font-size: 9px;
   letter-spacing: 0.13em;
   text-transform: uppercase;
 }
@@ -452,7 +473,7 @@ body.ready .views {
 }
 
 .views button:focus-visible {
-  outline: 1px solid var(--ink);
+  outline: 2px solid var(--ink);
   outline-offset: 2px;
 }
 
@@ -504,7 +525,7 @@ body.ready .field-doc:focus-visible {
 }
 
 .field-doc:focus-visible {
-  outline: 1px solid var(--ink);
+  outline: 2px solid var(--ink);
   outline-offset: 3px;
 }
 
@@ -594,7 +615,7 @@ body.ready .field-doc:focus-visible {
 }
 
 .doc-open:focus-visible {
-  outline: 1px solid var(--ink);
+  outline: 2px solid var(--ink);
   outline-offset: 2px;
 }
 
@@ -605,7 +626,7 @@ body.ready .field-doc:focus-visible {
 }
 
 .doc-sheet figcaption {
-  font-size: 9px;
+  font-size: 9.5px;
   letter-spacing: 0.2em;
   text-align: center;
   color: var(--ink);
@@ -672,7 +693,7 @@ body.ready .field-doc:focus-visible {
 }
 
 .doc-bar button:focus-visible {
-  outline: 1px solid var(--ink);
+  outline: 2px solid var(--ink);
   outline-offset: 2px;
 }
 
@@ -718,7 +739,7 @@ body.ready .field-doc:focus-visible {
 }
 
 .fallback button:focus-visible {
-  outline: 1px solid var(--ink);
+  outline: 2px solid var(--ink);
   outline-offset: 2px;
 }
 
@@ -750,9 +771,15 @@ body.ready .field-doc:focus-visible {
   }
 }
 
-@media (max-width: 380px) {
-  .weather-days .wd-low {
-    display: none;
+@media (prefers-contrast: more) {
+  :root {
+    --muted: rgba(0, 0, 0, 0.8);
+    --rule: rgba(0, 0, 0, 0.32);
+  }
+
+  body.dark {
+    --muted: rgba(255, 255, 255, 0.86);
+    --rule: rgba(255, 255, 255, 0.36);
   }
 }
 
@@ -834,7 +861,7 @@ body.ready .field-doc:focus-visible {
 }
 
 .menu-toggle:focus-visible {
-  outline: 1px solid var(--ink);
+  outline: 2px solid var(--ink);
   outline-offset: 3px;
 }
 
@@ -881,7 +908,7 @@ body.ready .field-doc:focus-visible {
 
 .menu-links a:focus-visible {
   background: rgba(0, 0, 0, 0.06);
-  outline: 1px solid var(--ink);
+  outline: 2px solid var(--ink);
   outline-offset: -1px;
 }
 
@@ -897,6 +924,7 @@ body.ready .field-doc:focus-visible {
 body.page {
   overflow-y: auto;
   user-select: text;
+  scrollbar-gutter: stable;
 }
 
 .page-head {
@@ -925,13 +953,15 @@ body.page {
   font-size: clamp(34px, 5vw, 56px);
   font-weight: 400;
   line-height: 0.95;
+  text-wrap: balance;
 }
 
 .page-lede {
   max-width: 62ch;
   margin: 0 0 36px;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.65;
+  text-wrap: pretty;
 }
 
 .page-lede a {
@@ -955,13 +985,15 @@ body.page {
   font-family: "Instrument Serif", "Liberation Serif", Georgia, serif;
   font-size: 22px;
   font-weight: 400;
+  text-wrap: balance;
 }
 
 .note p {
   max-width: 68ch;
   margin: 0 0 12px;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.65;
+  text-wrap: pretty;
 }
 
 .data-table {
@@ -1066,12 +1098,16 @@ body.page {
 .crop-button:focus-visible {
   border-color: var(--ink);
   background: rgba(0, 0, 0, 0.04);
-  outline: none;
 }
 
 .crop-button-en {
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 0.13em;
+}
+
+.crop-button-hi {
+  font-size: 12.5px;
+  color: var(--muted);
 }
 
 .fine-print {
@@ -1234,8 +1270,9 @@ body.page {
 .stage-text {
   max-width: 64ch;
   margin: 0;
-  font-size: 12.5px;
-  line-height: 1.6;
+  font-size: 13.5px;
+  line-height: 1.65;
+  text-wrap: pretty;
 }
 
 .crop-photo {
@@ -1276,7 +1313,7 @@ body.page {
 }
 
 .crop-facts dt {
-  color: rgba(0, 0, 0, 0.6);
+  color: var(--muted);
   font-size: 9px;
   letter-spacing: 0.19em;
   text-transform: uppercase;
@@ -1345,16 +1382,16 @@ body.page {
 
 .source-note {
   margin: 12px 0 0;
-  font-size: 9px;
+  font-size: 9.5px;
   letter-spacing: 0.13em;
   text-transform: uppercase;
-  color: rgba(0, 0, 0, 0.6);
+  color: var(--muted);
 }
 
 
 .lang-switch button:focus-visible,
 .table-controls select:focus-visible {
-  outline: 1px solid var(--ink);
+  outline: 2px solid var(--ink);
   outline-offset: 2px;
 }
 
@@ -1379,8 +1416,8 @@ body.page {
   z-index: 6;
   display: grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
+  width: 36px;
+  height: 36px;
   padding: 0;
   border: 1px solid var(--rule);
   border-radius: 50%;
@@ -1390,14 +1427,21 @@ body.page {
 }
 
 .theme-toggle svg {
-  width: 14px;
-  height: 14px;
+  width: 15px;
+  height: 15px;
 }
 
-.theme-toggle:hover,
-.theme-toggle:focus-visible {
+.theme-toggle:hover {
   border-color: var(--ink);
-  outline: none;
+}
+
+@media (pointer: coarse) {
+  .theme-toggle {
+    right: 12px;
+    bottom: 12px;
+    width: 44px;
+    height: 44px;
+  }
 }
 
 body.dark .theme-toggle {
@@ -1407,7 +1451,9 @@ body.dark .theme-toggle {
 body.dark {
   --ink: #f2f2ea;
   --rule: rgba(255, 255, 255, 0.2);
+  --muted: rgba(255, 255, 255, 0.68);
   --green: #a8c58f;
+  color-scheme: dark;
   --stage-1: #1c2717;
   --stage-2: #202b1b;
   --stage-3: #24301f;
@@ -1485,7 +1531,7 @@ body.dark .fd-low,
 body.dark .fd-rain,
 body.dark .crop-facts dt,
 body.dark .source-note {
-  color: rgba(255, 255, 255, 0.62);
+  color: var(--muted);
 }
 
 body.dark .fd-bar {
@@ -1531,7 +1577,7 @@ body.dark ::selection {
   font-weight: 400;
   letter-spacing: 0.19em;
   text-transform: uppercase;
-  color: rgba(0, 0, 0, 0.6);
+  color: var(--muted);
 }
 
 .io-list {
@@ -1570,7 +1616,7 @@ body.dark ::selection {
 .io-value {
   font-size: 11px;
   font-variant-numeric: tabular-nums;
-  color: rgba(0, 0, 0, 0.6);
+  color: var(--muted);
   text-align: right;
 }
 
@@ -1609,16 +1655,16 @@ body.dark ::selection {
 }
 
 .io-field small {
-  font-size: 8px;
+  font-size: 9px;
   letter-spacing: 0.13em;
   text-transform: uppercase;
-  color: rgba(0, 0, 0, 0.6);
+  color: var(--muted);
 }
 
 body.dark .io-head,
 body.dark .io-value,
 body.dark .io-field small {
-  color: rgba(255, 255, 255, 0.62);
+  color: var(--muted);
 }
 
 @media (max-width: 640px) {
@@ -1645,9 +1691,9 @@ body.dark .io-field small {
   margin: 6px 0 0;
   padding-left: 10px;
   border-left: 1px solid var(--rule);
-  font-size: 12px;
+  font-size: 13px;
   font-style: italic;
-  line-height: 1.6;
+  line-height: 1.65;
   color: rgba(0, 0, 0, 0.72);
 }
 
@@ -1678,10 +1724,10 @@ body.dark .io-field small {
   height: 34px;
   border: 1px solid var(--rule);
   border-radius: 4px;
-  font-size: 8.5px;
+  font-size: 9.5px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: rgba(0, 0, 0, 0.55);
+  color: var(--muted);
 }
 
 .season-strip .sow {
@@ -1696,8 +1742,8 @@ body.dark .io-field small {
 }
 
 .season-strip .harvest {
-  border-color: var(--green);
-  background: var(--green);
+  border-color: var(--green-deep);
+  background: var(--green-deep);
   color: #fff;
 }
 
@@ -1759,8 +1805,8 @@ body.dark .io-field small {
 
 .glossary dd {
   margin: 4px 0 0;
-  font-size: 11.5px;
-  line-height: 1.5;
+  font-size: 12.5px;
+  line-height: 1.55;
   color: rgba(0, 0, 0, 0.7);
 }
 
@@ -1779,8 +1825,14 @@ body.dark .season-strip .sow {
   color: #0d0f0b;
 }
 
+body.dark .season-strip .harvest {
+  border-color: var(--green);
+  background: var(--green);
+  color: #0d0f0b;
+}
+
 body.dark .season-strip li {
-  color: rgba(255, 255, 255, 0.6);
+  color: var(--muted);
 }
 
 @media (max-width: 560px) {
@@ -1808,6 +1860,15 @@ body.dark .season-strip li {
 }
 
 .records-toolbar select,
+.records-toolbar input,
+.record-form input,
+.record-form select,
+.table-controls select {
+  min-width: 0;
+}
+
+.records-toolbar select,
+.records-toolbar input,
 .record-form input,
 .record-form select {
   padding: 8px 10px;
@@ -1816,7 +1877,7 @@ body.dark .season-strip li {
   background: #fff;
   color: var(--ink);
   font: inherit;
-  font-size: 12px;
+  font-size: 13px;
   letter-spacing: 0;
 }
 
@@ -1862,7 +1923,7 @@ body.dark .season-strip li {
 }
 
 .records-stats dt {
-  color: rgba(0, 0, 0, 0.6);
+  color: var(--muted);
   font-size: 9px;
   letter-spacing: 0.19em;
   text-transform: uppercase;
@@ -1921,6 +1982,7 @@ body.dark .season-strip li {
 }
 
 body.dark .records-toolbar select,
+body.dark .records-toolbar input,
 body.dark .record-form input,
 body.dark .record-form select,
 body.dark .records-stats > div {
@@ -1929,7 +1991,7 @@ body.dark .records-stats > div {
 }
 
 body.dark .records-stats dt {
-  color: rgba(255, 255, 255, 0.62);
+  color: var(--muted);
 }
 
 body.dark .record-form button {
@@ -1948,6 +2010,17 @@ body.dark .record-form button {
 
   .record-form .wide {
     grid-column: span 2;
+  }
+}
+
+/* iOS zooms the page when a control under 16px takes focus. */
+@media (max-width: 640px) {
+  .records-toolbar select,
+  .records-toolbar input,
+  .record-form input,
+  .record-form select,
+  .table-controls select {
+    font-size: 16px;
   }
 }
 
@@ -2002,12 +2075,12 @@ body.dark .record-form button {
 
 .chart-label {
   overflow: hidden;
-  font-size: 8px;
+  font-size: 9px;
   letter-spacing: 0.08em;
   text-align: center;
   text-transform: uppercase;
   white-space: nowrap;
-  color: rgba(0, 0, 0, 0.55);
+  color: var(--muted);
 }
 
 .records-table .data-table {
@@ -2071,7 +2144,7 @@ body.dark .records-table thead th {
 }
 
 body.dark .chart-label {
-  color: rgba(255, 255, 255, 0.62);
+  color: var(--muted);
 }
 
 body.dark .chart-bars-pair .spend {
@@ -2089,7 +2162,7 @@ body.dark #rec-cancel {
   font-size: 9px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: rgba(0, 0, 0, 0.55);
+  color: var(--muted);
 }
 
 .records-stats {
@@ -2097,7 +2170,7 @@ body.dark #rec-cancel {
 }
 
 body.dark .row-meta {
-  color: rgba(255, 255, 255, 0.6);
+  color: var(--muted);
 }
 
 /* A soft green fade at the edges of the farm view, so the surveyed fields
@@ -2140,12 +2213,12 @@ body.dark .field-vignette {
 
 .attribution {
   margin: 0;
-  color: rgba(0, 0, 0, 0.6);
-  font-size: 8px;
+  color: var(--muted);
+  font-size: 9px;
   letter-spacing: 0.08em;
   text-align: right;
 }
 
 body.dark .attribution {
-  color: rgba(255, 255, 255, 0.62);
+  color: var(--muted);
 }

@@ -25,7 +25,7 @@ CROP_GROUPS.forEach((group) => {
     const link = document.createElement("a");
     link.className = "crop-button";
     link.href = `crop.html?c=${encodeURIComponent(crop.id)}`;
-    link.innerHTML = `<span class="crop-button-en">${crop.en}</span>`;
+    link.innerHTML = `<span class="crop-button-en">${crop.en}</span><span class="crop-button-hi" lang="hi">${crop.hi}</span>`;
     row.appendChild(link);
   });
   section.appendChild(row);

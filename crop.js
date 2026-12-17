@@ -186,7 +186,7 @@ function lifecycle() {
       return (
         `<rect x="${x.toFixed(1)}" y="16" width="${w.toFixed(1)}" height="26" rx="3" style="fill:${STAGE_TINTS[i % STAGE_TINTS.length]};stroke:var(--stage-line)" stroke-width="1.5"/>` +
         `<text x="${(x + w / 2).toFixed(1)}" y="33.5" text-anchor="middle" font-size="11" style="fill:var(--stage-ink)" font-weight="600">${i + 1}</text>` +
-        `<text x="${(x + w / 2).toFixed(1)}" y="58" text-anchor="middle" font-size="8" style="fill:var(--stage-ink)" opacity="0.55">${stage.from}-${stage.to}</text>`
+        `<text x="${(x + w / 2).toFixed(1)}" y="58" text-anchor="middle" font-size="9.5" style="fill:var(--stage-ink)" opacity="0.7">${stage.from}-${stage.to}</text>`
       );
     })
     .join("");
