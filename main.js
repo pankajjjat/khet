@@ -2591,6 +2591,7 @@ const featureFacts = document.querySelector("#feature-facts");
 const featureActions = document.querySelector("#feature-actions");
 const featureClose = document.querySelector("#feature-close");
 let openFeatureId = null;
+let lastFeatureFocus = null;
 
 /* Shoelace on the surveyed pond outline, in metres squared. */
 function polygonArea(points) {
@@ -2683,16 +2684,20 @@ function actionControl(action) {
 function openFeature(id) {
   const data = FEATURES[id]?.();
   if (!data) return;
+  lastFeatureFocus = document.activeElement;
   openFeatureId = id;
   featureTitle.textContent = data.title;
   featureFacts.replaceChildren(...data.facts.map(([term, value]) => factRow(term, value)));
   featureActions.replaceChildren(...data.actions.map(actionControl));
   featureCard.hidden = false;
+  featureCard.focus();
 }
 
 function closeFeature() {
   openFeatureId = null;
   featureCard.hidden = true;
+  if (lastFeatureFocus?.isConnected) lastFeatureFocus.focus();
+  lastFeatureFocus = null;
 }
 
 function toggleFeature(id) {

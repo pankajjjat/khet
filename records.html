@@ -60,7 +60,7 @@
       <span class="records-actions">
         <button type="button" id="rec-export">Export JSON</button>
         <button type="button" id="rec-export-csv">Export CSV</button>
-        <label class="file-btn">Import<input id="rec-import" type="file" accept="application/json,.json" hidden /></label>
+        <label class="file-btn">Import<input id="rec-import" class="sr-only" type="file" accept="application/json,.json" /></label>
       </span>
     </section>
 
@@ -81,6 +81,7 @@
         </select></label>
       </div>
       <table class="data-table" id="rec-pnl">
+        <caption class="sr-only">Profit and loss by group</caption>
         <thead>
           <tr><th>Group</th><th class="num">Income</th><th class="num">Cost</th><th class="num">Net</th><th class="num">Entries</th></tr>
         </thead>
@@ -112,13 +113,14 @@
 
     <div class="table-wrap records-table">
       <table class="data-table" id="rec-table">
+        <caption class="sr-only">Journal entries</caption>
         <thead>
-          <tr><th>Date</th><th>Field</th><th>Activity</th><th>Crop</th><th>Qty</th><th class="num">Amount</th><th>Note</th><th></th></tr>
+          <tr><th>Date</th><th>Field</th><th>Activity</th><th>Crop</th><th>Qty</th><th class="num">Amount</th><th>Note</th><th><span class="sr-only">Actions</span></th></tr>
         </thead>
         <tbody></tbody>
       </table>
     </div>
-    <p class="empty" id="rec-empty" hidden>No records match. Add one above, or clear the filters.</p>
+    <p class="empty" id="rec-empty" role="status" hidden>No records match. Add one above, or clear the filters.</p>
     <p class="source-note" id="rec-note" role="status" aria-live="polite"></p>
   </main>
 

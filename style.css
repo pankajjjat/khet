@@ -16,7 +16,7 @@
   --stage-line: #ffffff;
   --stage-ink: #3d3d38;
   --rule: rgba(0, 0, 0, 0.14);
-  --muted: rgba(0, 0, 0, 0.62);
+  --muted: rgba(0, 0, 0, 0.72);
   --green: #6f8a5b;
   --green-deep: #556b44;
   --pad: clamp(20px, 3.4vw, 46px);
@@ -38,6 +38,19 @@
 ::placeholder {
   color: var(--muted);
   opacity: 1;
+}
+
+::selection {
+  background: var(--green-deep);
+  color: #fff;
+}
+
+html {
+  scrollbar-color: var(--green-deep) transparent;
+}
+
+body.dark {
+  scrollbar-color: #3d4633 #0d0f0b;
 }
 
 input,
@@ -2110,7 +2123,7 @@ body.dark .pnl-head select {
 
 .chart-bars-pair i {
   width: 6px;
-  min-height: 1px;
+  min-height: 0;
   border-radius: 2px 2px 0 0;
 }
 
@@ -2132,8 +2145,7 @@ body.dark .pnl-head select {
   color: var(--muted);
 }
 
-.records-table .data-table {
-  display: block;
+.records-table {
   max-height: 460px;
   overflow-y: auto;
 }
@@ -2290,14 +2302,19 @@ body.dark .attribution {
 }
 
 .pond-basin {
-  fill: none;
-  stroke: var(--rule);
-  stroke-width: 1.5;
+  fill: #fff;
+  stroke: var(--ink);
+  stroke-width: 1;
 }
 
 .pond-water {
   fill: var(--green);
-  opacity: 0.32;
+  opacity: 0.55;
+}
+
+.pond-surface {
+  stroke: var(--green-deep);
+  stroke-width: 1.5;
 }
 
 .pond-rim,
@@ -2344,18 +2361,24 @@ body.dark .attribution {
 
 .water-figures {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-  gap: 1px;
   margin: 0;
   overflow: hidden;
   border: 1px solid var(--rule);
   border-radius: 12px;
-  background: var(--rule);
+  background: #fff;
 }
 
 .water-figures > div {
-  padding: 12px 14px;
-  background: #fff;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.water-figures > div:last-child {
+  border-bottom: 0;
 }
 
 .water-figures dt {
@@ -2366,9 +2389,10 @@ body.dark .attribution {
 }
 
 .water-figures dd {
-  margin: 6px 0 0;
+  margin: 0;
   font-size: 15px;
   font-variant-numeric: tabular-nums;
+  text-align: right;
 }
 
 .water-note {
@@ -2379,14 +2403,27 @@ body.dark .attribution {
 }
 
 body.dark .water-form input,
-body.dark .water-figures > div {
+body.dark .water-figures {
   background: #14170f;
   color: var(--ink);
+}
+
+body.dark .pond-basin {
+  fill: #14170f;
+}
+
+body.dark .pond-surface {
+  stroke: #b9c9a6;
 }
 
 @media (max-width: 640px) {
   .water-pond {
     grid-template-columns: 1fr;
+  }
+
+  .pond-gauge {
+    justify-self: center;
+    width: 150px;
   }
 
   .water-form {
@@ -2506,5 +2543,58 @@ body.dark .feature-card {
     left: 16px;
     bottom: 78px;
     width: auto;
+  }
+}
+
+/* Refinements: empty states and touch targets */
+.chart-empty {
+  grid-column: 1 / -1;
+  align-self: center;
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+@media (max-width: 640px) {
+  .records-stats > div:last-child:nth-child(odd) {
+    grid-column: span 2;
+  }
+
+  .records-actions button,
+  .file-btn {
+    padding: 10px 14px;
+  }
+
+  .row-button {
+    padding: 8px 12px;
+  }
+
+  .feature-action {
+    padding: 9px 14px;
+  }
+}
+
+/* Controls: minimum touch size, keyboard-visible import, dark borders */
+.records-actions button,
+.file-btn,
+.row-button {
+  min-height: 24px;
+}
+
+.file-btn:focus-within {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+body.dark input,
+body.dark select,
+body.dark textarea {
+  border-color: rgba(255, 255, 255, 0.45);
+}
+
+@media (pointer: coarse) {
+  #feature-close {
+    width: 32px;
+    height: 32px;
   }
 }

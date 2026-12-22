@@ -246,6 +246,12 @@ function renderStats(rows) {
 
 /* Spending by month for the last twelve months, as simple bars. */
 function renderChart(rows) {
+  if (!rows.length) {
+    chartEl.removeAttribute("role");
+    chartEl.removeAttribute("aria-label");
+    chartEl.innerHTML = '<p class="chart-empty" role="status">No entries yet - the chart fills as you add records.</p>';
+    return;
+  }
   const months = [];
   const now = new Date();
   for (let i = 11; i >= 0; i -= 1) {
@@ -264,6 +270,19 @@ function renderChart(rows) {
     if (isIncome(r)) month.earned += r.cost;
     else month.spent += r.cost;
   });
+  const spentTotal = months.reduce((sum, m) => sum + m.spent, 0);
+  const earnedTotal = months.reduce((sum, m) => sum + m.earned, 0);
+  if (!spentTotal && !earnedTotal) {
+    chartEl.removeAttribute("role");
+    chartEl.removeAttribute("aria-label");
+    chartEl.innerHTML = '<p class="chart-empty" role="status">No spending or income in the last 12 months.</p>';
+    return;
+  }
+  chartEl.setAttribute("role", "img");
+  chartEl.setAttribute(
+    "aria-label",
+    `Last 12 months: spent ${rupee(spentTotal)}, earned ${rupee(earnedTotal)}.`
+  );
   const peak = Math.max(1, ...months.map((m) => Math.max(m.spent, m.earned)));
   chartEl.innerHTML = months
     .map(
@@ -293,13 +312,14 @@ function renderPnl(rows) {
   });
   const list = [...groups.values()].sort((a, b) => (b.income - b.cost) - (a.income - a.cost));
 
-  const addRow = (cells, parent) => {
+  const addRow = (cells, parent, headerFirst = false) => {
     const tr = document.createElement("tr");
-    cells.forEach(([text, numeric]) => {
-      const td = document.createElement("td");
-      td.textContent = text;
-      if (numeric) td.className = "num";
-      tr.appendChild(td);
+    cells.forEach(([text, numeric], i) => {
+      const cell = document.createElement(headerFirst && i === 0 ? "th" : "td");
+      cell.textContent = text;
+      if (headerFirst && i === 0) cell.scope = "row";
+      if (numeric) cell.className = "num";
+      tr.appendChild(cell);
     });
     parent.appendChild(tr);
   };
@@ -330,7 +350,8 @@ function renderPnl(rows) {
         [signedRupee(income - cost), true],
         [String(count), true],
       ],
-      pnlFoot
+      pnlFoot,
+      true
     );
   }
   pnlTable.hidden = list.length === 0;
@@ -451,6 +472,7 @@ function deleteRecord(record) {
     noteEl.textContent = "Record restored.";
   });
   noteEl.appendChild(undo);
+  undo.focus();
 }
 
 form.addEventListener("submit", (event) => {
@@ -513,7 +535,7 @@ document.querySelector("#rec-export-csv").addEventListener("click", () => {
       .map(csvCell)
       .join(",")
   );
-  download(`khet-records-${today()}.csv`, [header.join(","), ...lines].join("\\n"), "text/csv");
+  download(`khet-records-${today()}.csv`, [header.join(","), ...lines].join("\n"), "text/csv");
 });
 
 document.querySelector("#rec-import").addEventListener("change", async (event) => {

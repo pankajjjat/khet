@@ -44,7 +44,7 @@
     </p>
 
     <section class="water-pond" aria-label="Pond">
-      <svg class="pond-gauge" viewBox="0 0 120 92" role="img" aria-label="Pond cross-section, water level">
+      <svg class="pond-gauge" viewBox="0 0 120 92" aria-hidden="true">
         <defs>
           <clipPath id="pond-clip">
             <path d="M14 14 H106 L94 80 H26 Z" />
@@ -52,10 +52,11 @@
         </defs>
         <path class="pond-basin" d="M14 14 H106 L94 80 H26 Z" />
         <rect class="pond-water" id="pond-water" x="14" y="14" width="92" height="66" clip-path="url(#pond-clip)" />
+        <line class="pond-surface" id="pond-surface" x1="14" y1="14" x2="106" y2="14" />
         <line class="pond-rim" x1="10" y1="14" x2="110" y2="14" />
         <line class="pond-floor" x1="22" y1="80" x2="98" y2="80" />
       </svg>
-      <dl class="water-figures" aria-live="polite">
+      <dl class="water-figures">
         <div><dt>Pond surface</dt><dd id="pond-area">–</dd></div>
         <div><dt>Water depth</dt><dd id="pond-depth">–</dd></div>
         <div><dt>Water in the pond</dt><dd id="pond-volume">–</dd></div>
@@ -77,7 +78,7 @@
 
     <section class="water-budget" aria-labelledby="water-budget-title">
       <h3 class="block-title" id="water-budget-title">The budget<span>at these numbers</span></h3>
-      <dl class="water-figures" aria-live="polite">
+      <dl class="water-figures">
         <div><dt>Irrigation</dt><dd id="budget-irrigation">–</dd></div>
         <div><dt>Evaporation</dt><dd id="budget-evaporation">–</dd></div>
         <div><dt>Seepage</dt><dd id="budget-seepage">–</dd></div>
@@ -89,9 +90,9 @@
 
     <section class="water-rain" aria-labelledby="water-rain-title">
       <h3 class="block-title" id="water-rain-title">Rain<span>from Open-Meteo</span></h3>
-      <p class="empty" id="rain-note">Loading the rain…</p>
+      <p class="empty" id="rain-note" role="status">Loading the rain…</p>
       <div id="rain" hidden>
-        <dl class="water-figures" aria-live="polite">
+        <dl class="water-figures">
           <div><dt>Rain, last 30 days</dt><dd id="rain-30">–</dd></div>
           <div><dt>Reference ET, last 30 days</dt><dd id="rain-et">–</dd></div>
           <div><dt>Rain, next 7 days</dt><dd id="rain-7">–</dd></div>

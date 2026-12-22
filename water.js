@@ -10,6 +10,7 @@ const DEFAULTS = { depth: 17.5, area: 0.5, demand: 4, evaporation: 6, seepage: 1
 
 const form = document.querySelector("#water-form");
 const pondWater = document.querySelector("#pond-water");
+const pondSurface = document.querySelector("#pond-surface");
 const pondAreaEl = document.querySelector("#pond-area");
 const pondDepthEl = document.querySelector("#pond-depth");
 const pondVolumeEl = document.querySelector("#pond-volume");
@@ -89,6 +90,13 @@ function render() {
   const gauge = Math.min(1, depth / 18) * 66;
   pondWater.setAttribute("y", String(80 - gauge));
   pondWater.setAttribute("height", String(gauge));
+  /* The surface line meets the sloped walls of the basin at this height. */
+  const surfaceY = 80 - gauge;
+  const slope = (surfaceY - 14) / 66;
+  pondSurface.setAttribute("y1", String(surfaceY));
+  pondSurface.setAttribute("y2", String(surfaceY));
+  pondSurface.setAttribute("x1", String(14 + 12 * slope));
+  pondSurface.setAttribute("x2", String(106 - 12 * slope));
 
   const irrigation = area * ACRE * demand / 1000;
   const evaporationLoss = POND_M2 * evaporation / 1000;
