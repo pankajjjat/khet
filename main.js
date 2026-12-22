@@ -649,6 +649,9 @@ const pondCap = new THREE.Mesh(
 pondCap.receiveShadow = true;
 fieldGroup.add(pondCap);
 
+/* What the pond click tests against: the water surface, wall and rim. */
+const pondTargets = [pond, pondWall, pondCap];
+
 /* Fence: posts, two rails and thin balusters on the wall, with a small gate
    just in from the south-east corner. */
 const pondRun = [0];
@@ -2306,7 +2309,10 @@ function setView(name, { instant = false } = {}) {
 }
 
 viewButtons.forEach((button) => {
-  button.addEventListener("click", () => setView(button.dataset.view));
+  button.addEventListener("click", () => {
+    setView(button.dataset.view);
+    closeFeature();
+  });
 });
 
 /* Grabbing the scene cancels a camera flight. */
@@ -2318,7 +2324,7 @@ const requestedView = new URLSearchParams(window.location.search).get("view");
 if (requestedView && VIEWS[requestedView]) setView(requestedView, { instant: true });
 
 /* -------------------------------------------------------------------------- */
-/*  Click the house to circle it, click the field to come back                */
+/*  Click the pond, house or field for its details                            */
 /* -------------------------------------------------------------------------- */
 
 const raycaster = new THREE.Raycaster();
@@ -2327,14 +2333,18 @@ const activePointers = new Set();
 let multiTouch = false;
 let press = null;
 
-function overHouse(clientX, clientY) {
+/* Nearest feature under the pointer, in priority order: house, pond, field. */
+function pickFeature(clientX, clientY) {
   const rect = renderer.domElement.getBoundingClientRect();
   pointerNdc.set(
     ((clientX - rect.left) / rect.width) * 2 - 1,
     -((clientY - rect.top) / rect.height) * 2 + 1
   );
   raycaster.setFromCamera(pointerNdc, camera);
-  return raycaster.intersectObject(house, true).length > 0;
+  if (raycaster.intersectObject(house, true).length > 0) return "house";
+  if (raycaster.intersectObjects(pondTargets, false).length > 0) return "pond";
+  if (raycaster.intersectObject(fieldMesh, false).length > 0) return "field";
+  return null;
 }
 
 stage.addEventListener("pointerdown", (event) => {
@@ -2344,7 +2354,7 @@ stage.addEventListener("pointerdown", (event) => {
     id: event.pointerId,
     x: event.clientX,
     y: event.clientY,
-    onHouse: overHouse(event.clientX, event.clientY),
+    feature: pickFeature(event.clientX, event.clientY),
   };
 });
 
@@ -2360,10 +2370,20 @@ stage.addEventListener("pointerup", (event) => {
   if (activePointers.size > 0 || wasMulti) return;
   if (Math.hypot(event.clientX - start.x, event.clientY - start.y) > 6) return;
 
-  if (start.onHouse) {
+  if (start.feature === "house") {
     if (view !== "house") setView("house");
-  } else if (view === "house") {
-    setView("farm");
+    openFeature("house");
+  } else if (start.feature === "pond") {
+    openFeature("pond");
+  } else if (start.feature === "field") {
+    if (view === "house") {
+      setView("farm");
+      closeFeature();
+    } else {
+      toggleFeature("farm");
+    }
+  } else {
+    closeFeature();
   }
 });
 
@@ -2376,11 +2396,13 @@ stage.addEventListener("pointercancel", (event) => {
 let hoverAt = 0;
 stage.addEventListener("pointermove", (event) => {
   if (event.pointerType === "touch") return;
-  /* Raycasting the house on every pixel of movement is wasteful. */
+  /* Raycasting on every pixel of movement is wasteful. */
   const now = performance.now();
   if (now - hoverAt < 50) return;
   hoverAt = now;
-  renderer.domElement.style.cursor = overHouse(event.clientX, event.clientY) ? "pointer" : "";
+  const feature = pickFeature(event.clientX, event.clientY);
+  renderer.domElement.style.cursor =
+    feature === "house" || feature === "pond" ? "pointer" : "";
 });
 
 stage.addEventListener("pointerleave", () => {
@@ -2559,6 +2581,130 @@ docClose.addEventListener("click", () => {
   lastDocOpen?.focus();
 });
 
+/* -------------------------------------------------------------------------- */
+/*  The feature card: facts about the pond, house or field                    */
+/* -------------------------------------------------------------------------- */
+
+const featureCard = document.querySelector("#feature-card");
+const featureTitle = document.querySelector("#feature-title");
+const featureFacts = document.querySelector("#feature-facts");
+const featureActions = document.querySelector("#feature-actions");
+const featureClose = document.querySelector("#feature-close");
+let openFeatureId = null;
+
+/* Shoelace on the surveyed pond outline, in metres squared. */
+function polygonArea(points) {
+  let sum = 0;
+  points.forEach(([x, z], i) => {
+    const [nextX, nextZ] = points[(i + 1) % points.length];
+    sum += x * nextZ - nextX * z;
+  });
+  return Math.abs(sum) / 2;
+}
+
+const POND_AREA_M2 = polygonArea(FIELD.pond);
+
+/* The Water page keeps its depth in localStorage; use it here if it exists. */
+function savedDepthFt() {
+  try {
+    const depth = Number(JSON.parse(localStorage.getItem("khet-water-v1") || "{}").depth);
+    return Number.isFinite(depth) && depth > 0 ? depth : 17.5;
+  } catch {
+    return 17.5;
+  }
+}
+
+const FEATURES = {
+  farm: () => ({
+    title: "Farm-House",
+    facts: [
+      ["Area", `${FIELD.stats.area_ac.toFixed(3)} acres · ${FIELD.stats.area_ha.toFixed(3)} ha`],
+      ["Perimeter", `${Math.round(FIELD.stats.perimeter_m)} m`],
+      ["Bearing", `${FIELD.stats.bearing.toFixed(2)}°`],
+      ["Boundary", `${FIELD.stats.vertices} surveyed points`],
+      ["Location", `${FIELD.origin.lat.toFixed(4)}° N, ${FIELD.origin.lon.toFixed(4)}° E`],
+    ],
+    actions: [
+      { label: "Khasra papers", run: () => openPapers(FIELDS[0]) },
+      { label: "Open records", href: "records.html" },
+    ],
+  }),
+  house: () => ({
+    title: "Farm house",
+    facts: [
+      ["Footprint", `${FIELD.features.room.length} × ${FIELD.features.room.width} m`],
+      ["Height", `${FIELD.features.room.height} m`],
+      ["Location", `${FIELD.origin.lat.toFixed(4)}° N, ${FIELD.origin.lon.toFixed(4)}° E`],
+    ],
+    actions: [{ label: "Back to the farm", run: () => { setView("farm"); closeFeature(); } }],
+  }),
+  pond: () => {
+    const depth = savedDepthFt();
+    const volume = POND_AREA_M2 * depth * 0.3048;
+    return {
+      title: "Pond",
+      facts: [
+        ["Surface", `${Math.round(POND_AREA_M2)} m²`],
+        ["Depth", `${depth.toFixed(1)} ft`],
+        ["Water", `${Math.round(volume).toLocaleString("en-IN")} m³`],
+        ["In litres", `${Math.round(volume * 1000).toLocaleString("en-IN")} L`],
+      ],
+      actions: [{ label: "Open the water budget", href: "water.html" }],
+    };
+  },
+};
+
+function factRow(term, value) {
+  const row = document.createElement("div");
+  const dt = document.createElement("dt");
+  dt.textContent = term;
+  const dd = document.createElement("dd");
+  dd.textContent = value;
+  row.append(dt, dd);
+  return row;
+}
+
+function actionControl(action) {
+  if (action.href) {
+    const link = document.createElement("a");
+    link.className = "feature-action";
+    link.href = action.href;
+    link.textContent = action.label;
+    return link;
+  }
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "feature-action";
+  button.textContent = action.label;
+  button.addEventListener("click", action.run);
+  return button;
+}
+
+function openFeature(id) {
+  const data = FEATURES[id]?.();
+  if (!data) return;
+  openFeatureId = id;
+  featureTitle.textContent = data.title;
+  featureFacts.replaceChildren(...data.facts.map(([term, value]) => factRow(term, value)));
+  featureActions.replaceChildren(...data.actions.map(actionControl));
+  featureCard.hidden = false;
+}
+
+function closeFeature() {
+  openFeatureId = null;
+  featureCard.hidden = true;
+}
+
+function toggleFeature(id) {
+  if (openFeatureId === id) closeFeature();
+  else openFeature(id);
+}
+
+featureClose.addEventListener("click", closeFeature);
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && openFeatureId) closeFeature();
+});
+
 docDialog.addEventListener("close", resetDocDialog);
 docDialog.addEventListener("click", (event) => {
   if (event.target === docDialog) docDialog.close();
@@ -2616,6 +2762,9 @@ if (new URLSearchParams(window.location.search).has("debug")) {
     NEIGHBOURS,
     setView,
     house,
+    pond,
+    pickFeature,
+    openFeature,
     track: {
       mesh: trackMesh,
       width: TRACK_W,

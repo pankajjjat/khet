@@ -33,9 +33,10 @@ three.js and the font are vendored, so the site works offline once loaded
 
 | Page | What it is |
 |---|---|
-| `index.html` | The farm scene. Click the house to circle it; click the field to fly back. The marker at the farm's centre opens its Khasra papers. |
+| `index.html` | The farm scene. Click the house to circle it, the pond for its water, the field for the farm's details; the marker at the farm's centre opens its Khasra papers. |
 | `weather.html` | Now, the sun's real arc, eight detail tiles and a seven-day forecast from Open-Meteo. |
-| `records.html` | A field journal kept on this device: sowing, water, spray, harvest, sale - with units, payment, status, machine, labour, party, filters, a spending chart and JSON/CSV export. |
+| `water.html` | The pond budget: surveyed surface, your depth, irrigation, evaporation and seepage against the water held, plus rain and reference ET from Open-Meteo. |
+| `records.html` | A field journal kept on this device: sowing, water, spray, harvest, sale - with units, payment, status, machine, labour, party, enterprise tagging, filters, a spending chart, a profit & loss panel and JSON/CSV export. |
 | `mandi.html` | Today's mandi rates (data.gov.in) and the monthly archive since 2005 (CEDA), filterable by commodity, district and year. |
 | `knowledge.html` | The crop index. Each crop has its own page (`crop.html?c=<id>`) in English, Hinglish or Hindi, with a lifecycle blueprint, isometric stage cards, key facts, a glossary and sources. |
 

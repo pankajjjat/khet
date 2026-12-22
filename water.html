@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#ffffff" />
+  <title>Water · Farm-House</title>
+  <meta name="description" content="A pond water budget for the farm: how much the pond holds, how long it lasts and how much rain refills it." />
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="preload" href="assets/instrument-serif.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="style.css" />
+  <script type="module" src="theme.js"></script>
+</head>
+<body class="page">
+  <header class="page-head">
+    <nav class="menu" aria-label="Site">
+      <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="menu-list" aria-label="Menu">
+        <span></span><span></span><span></span>
+      </button>
+      <div class="menu-list" id="menu-list" hidden>
+        <div class="menu-links">
+          <a href="index.html">Farm</a>
+          <a href="weather.html">Weather</a>
+          <a href="water.html" aria-current="page">Water</a>
+          <a href="records.html">Records</a>
+          <a href="mandi.html">Mandi</a>
+          <a href="knowledge.html">Knowledge</a>
+        </div>
+      </div>
+    </nav>
+    <a class="brand" href="index.html">
+      <span class="brand-dot" aria-hidden="true"></span>
+      <h1>Farm-House</h1>
+    </a>
+  </header>
+
+  <main class="page-body">
+    <h2 class="page-title">Water</h2>
+    <p class="page-lede">
+      A pond budget for the farm. The surface comes from the surveyed pond outline, and
+      the depth is yours: about 17-18 ft when full. Change an assumption and the numbers
+      recalculate.
+    </p>
+
+    <section class="water-pond" aria-label="Pond">
+      <svg class="pond-gauge" viewBox="0 0 120 92" role="img" aria-label="Pond cross-section, water level">
+        <defs>
+          <clipPath id="pond-clip">
+            <path d="M14 14 H106 L94 80 H26 Z" />
+          </clipPath>
+        </defs>
+        <path class="pond-basin" d="M14 14 H106 L94 80 H26 Z" />
+        <rect class="pond-water" id="pond-water" x="14" y="14" width="92" height="66" clip-path="url(#pond-clip)" />
+        <line class="pond-rim" x1="10" y1="14" x2="110" y2="14" />
+        <line class="pond-floor" x1="22" y1="80" x2="98" y2="80" />
+      </svg>
+      <dl class="water-figures" aria-live="polite">
+        <div><dt>Pond surface</dt><dd id="pond-area">–</dd></div>
+        <div><dt>Water depth</dt><dd id="pond-depth">–</dd></div>
+        <div><dt>Water in the pond</dt><dd id="pond-volume">–</dd></div>
+        <div><dt>In litres</dt><dd id="pond-litres">–</dd></div>
+      </dl>
+    </section>
+
+    <section class="water-controls" aria-labelledby="water-assumptions">
+      <h3 class="block-title" id="water-assumptions">Assumptions<span>adjust and it recalculates</span></h3>
+      <form class="water-form" id="water-form">
+        <label>Water depth now (ft)<input name="depth" type="number" min="0" max="30" step="0.5" value="17.5" /></label>
+        <label>Area to irrigate (acre)<input name="area" type="number" min="0" step="0.05" value="0.5" /></label>
+        <label>Crop use (mm/day)<input name="demand" type="number" min="0" step="0.5" value="4" /></label>
+        <label>Evaporation (mm/day)<input name="evaporation" type="number" min="0" step="0.5" value="6" /></label>
+        <label>Seepage (mm/day)<input name="seepage" type="number" min="0" step="0.5" value="1" /></label>
+        <label>Farm runoff into pond (%)<input name="runoff" type="number" min="0" max="100" step="5" value="30" /></label>
+      </form>
+    </section>
+
+    <section class="water-budget" aria-labelledby="water-budget-title">
+      <h3 class="block-title" id="water-budget-title">The budget<span>at these numbers</span></h3>
+      <dl class="water-figures" aria-live="polite">
+        <div><dt>Irrigation</dt><dd id="budget-irrigation">–</dd></div>
+        <div><dt>Evaporation</dt><dd id="budget-evaporation">–</dd></div>
+        <div><dt>Seepage</dt><dd id="budget-seepage">–</dd></div>
+        <div><dt>Used per day</dt><dd id="budget-total">–</dd></div>
+        <div><dt>Days of water left</dt><dd id="budget-days">–</dd></div>
+      </dl>
+      <p class="water-note" id="budget-note" role="status"></p>
+    </section>
+
+    <section class="water-rain" aria-labelledby="water-rain-title">
+      <h3 class="block-title" id="water-rain-title">Rain<span>from Open-Meteo</span></h3>
+      <p class="empty" id="rain-note">Loading the rain…</p>
+      <div id="rain" hidden>
+        <dl class="water-figures" aria-live="polite">
+          <div><dt>Rain, last 30 days</dt><dd id="rain-30">–</dd></div>
+          <div><dt>Reference ET, last 30 days</dt><dd id="rain-et">–</dd></div>
+          <div><dt>Rain, next 7 days</dt><dd id="rain-7">–</dd></div>
+          <div><dt>Refill from 100 mm rain</dt><dd id="rain-refill">–</dd></div>
+        </dl>
+        <p class="water-note" id="rain-read"></p>
+      </div>
+    </section>
+
+    <p class="source-note">
+      Estimates, not measurements: pond area from the survey outline, an assumed average
+      depth, and evaporation and seepage you set. Volume is surface × depth, an upper
+      estimate - sloped banks or silt make the real volume smaller. The water table and a
+      lined or unlined bed can move these numbers a lot. A water test and a marked pole in
+      the pond would turn this into a real gauge.
+    </p>
+  </main>
+
+  <script src="menu.js"></script>
+  <script type="module" src="water.js"></script>
+</body>
+</html>

@@ -22,6 +22,7 @@
         <div class="menu-links">
           <a href="index.html">Farm</a>
           <a href="weather.html">Weather</a>
+          <a href="water.html">Water</a>
           <a href="records.html" aria-current="page">Records</a>
           <a href="mandi.html">Mandi</a>
           <a href="knowledge.html">Knowledge</a>
@@ -38,11 +39,13 @@
     <h2 class="page-title">Records</h2>
     <p class="page-lede">
       The field journal: what was sown, watered, sprayed, harvested or sold, and what it
-      cost. Entries stay on this device, so export them to keep a copy.
+      cost. Tag each entry to an enterprise to see its profit and loss. Entries stay on
+      this device, so export them to keep a copy.
     </p>
 
     <section class="records-toolbar" aria-label="Filter and copy">
       <label>Field<select id="rec-field"></select></label>
+      <label>Enterprise<select id="rec-enterprise"></select></label>
       <label>Activity<select id="rec-activity-filter"></select></label>
       <label>Crop<select id="rec-crop-filter"></select></label>
       <label>From<input id="rec-from" type="date" /></label>
@@ -68,9 +71,29 @@
       <div class="chart-bars" id="rec-chart"></div>
     </section>
 
+    <section class="records-pnl" aria-label="Profit and loss">
+      <div class="pnl-head">
+        <h3 class="block-title">Profit &amp; loss<span>from these records</span></h3>
+        <label>Group by<select id="rec-group">
+          <option value="enterprise">Enterprise</option>
+          <option value="field">Field</option>
+          <option value="crop">Crop</option>
+        </select></label>
+      </div>
+      <table class="data-table" id="rec-pnl">
+        <thead>
+          <tr><th>Group</th><th class="num">Income</th><th class="num">Cost</th><th class="num">Net</th><th class="num">Entries</th></tr>
+        </thead>
+        <tbody></tbody>
+        <tfoot></tfoot>
+      </table>
+      <p class="empty" id="rec-pnl-empty" hidden>No records yet. Add one below to see profit and loss.</p>
+    </section>
+
     <form class="record-form" id="rec-form">
       <label>Date<input name="date" type="date" required /></label>
       <label>Field<select name="field"></select></label>
+      <label>Enterprise<select name="enterprise"></select></label>
       <label>Activity<select name="activity"></select></label>
       <label>Crop<input name="crop" type="text" list="rec-crops" placeholder="e.g. Wheat" maxlength="40" /></label>
       <label>Quantity<input name="quantity" type="text" inputmode="decimal" placeholder="e.g. 40" maxlength="20" /></label>

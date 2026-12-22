@@ -11,13 +11,29 @@ const FIELDS = [
 ];
 
 const ACTIVITIES = [
-  { id: "sowing", label: "Sowing" },
-  { id: "irrigation", label: "Irrigation" },
-  { id: "fertiliser", label: "Fertiliser" },
-  { id: "spray", label: "Spray" },
-  { id: "weeding", label: "Weeding" },
-  { id: "harvest", label: "Harvest" },
-  { id: "sale", label: "Sale" },
+  { id: "sowing", label: "Sowing", kind: "cost" },
+  { id: "irrigation", label: "Irrigation", kind: "cost" },
+  { id: "fertiliser", label: "Fertiliser", kind: "cost" },
+  { id: "spray", label: "Spray", kind: "cost" },
+  { id: "weeding", label: "Weeding", kind: "cost" },
+  { id: "harvest", label: "Harvest", kind: "cost" },
+  { id: "sale", label: "Sale", kind: "income" },
+  { id: "milk", label: "Milk sale", kind: "income" },
+  { id: "stay", label: "Stay booking", kind: "income" },
+  { id: "training", label: "Training", kind: "income" },
+  { id: "subsidy", label: "Subsidy", kind: "income" },
+  { id: "other-income", label: "Other income", kind: "income" },
+  { id: "other", label: "Other", kind: "cost" },
+];
+
+const ENTERPRISES = [
+  { id: "field", label: "Field crops" },
+  { id: "veg", label: "Vegetables" },
+  { id: "fruit", label: "Fruit" },
+  { id: "dairy", label: "Dairy" },
+  { id: "poultry", label: "Poultry" },
+  { id: "stay", label: "Farm stay" },
+  { id: "training", label: "Training" },
   { id: "other", label: "Other" },
 ];
 
@@ -63,22 +79,30 @@ const MACHINES = [
 const labelOf = (items, id) => items.find((item) => item.id === id)?.label ?? id;
 const fieldName = (id) => FIELDS.find((field) => field.id === id)?.label ?? id;
 const activityName = (id) => ACTIVITIES.find((activity) => activity.id === id)?.label ?? id;
+const enterpriseName = (id) => ENTERPRISES.find((enterprise) => enterprise.id === id)?.label ?? (id || "Untagged");
 const rupee = (value) => `₹${Math.round(Number(value)).toLocaleString("en-IN")}`;
-const isIncome = (record) => record.activity === "sale";
+const signedRupee = (value) => `${value < 0 ? "−" : ""}${rupee(Math.abs(value))}`;
+const isIncome = (record) => ACTIVITIES.find((activity) => activity.id === record.activity)?.kind === "income";
 
 const form = document.querySelector("#rec-form");
 const fieldFilter = document.querySelector("#rec-field");
 const activityFilter = document.querySelector("#rec-activity-filter");
 const cropFilter = document.querySelector("#rec-crop-filter");
+const enterpriseFilter = document.querySelector("#rec-enterprise");
 const fromInput = document.querySelector("#rec-from");
 const toInput = document.querySelector("#rec-to");
 const searchInput = document.querySelector("#rec-search");
 const sortSelect = document.querySelector("#rec-sort");
+const groupSelect = document.querySelector("#rec-group");
 const tableBody = document.querySelector("#rec-table tbody");
 const emptyEl = document.querySelector("#rec-empty");
 const statsEl = document.querySelector("#rec-stats");
 const noteEl = document.querySelector("#rec-note");
 const chartEl = document.querySelector("#rec-chart");
+const pnlTable = document.querySelector("#rec-pnl");
+const pnlBody = pnlTable.querySelector("tbody");
+const pnlFoot = pnlTable.querySelector("tfoot");
+const pnlEmpty = document.querySelector("#rec-pnl-empty");
 const submitButton = document.querySelector("#rec-submit");
 const cancelButton = document.querySelector("#rec-cancel");
 
@@ -104,6 +128,7 @@ function normalise(entry) {
     id: String(entry.id || crypto.randomUUID()),
     date,
     field,
+    enterprise: oneOf(ENTERPRISES, entry.enterprise, ""),
     activity,
     crop: String(entry.crop ?? "").slice(0, 40),
     quantity: String(entry.quantity ?? "").slice(0, 20),
@@ -161,7 +186,9 @@ function fillSelect(select, items, { all = false, allLabel = "" } = {}) {
 function fillStaticSelects() {
   fillSelect(fieldFilter, FIELDS, { all: true, allLabel: "All fields" });
   fillSelect(activityFilter, ACTIVITIES, { all: true, allLabel: "All activities" });
+  fillSelect(enterpriseFilter, ENTERPRISES, { all: true, allLabel: "All enterprises" });
   fillSelect(form.elements.field, FIELDS);
+  fillSelect(form.elements.enterprise, ENTERPRISES, { all: true, allLabel: "– Enterprise –" });
   fillSelect(form.elements.activity, ACTIVITIES);
   fillSelect(form.elements.unit, UNITS);
   fillSelect(form.elements.method, METHODS);
@@ -187,6 +214,7 @@ function visible() {
   const query = searchInput.value.trim().toLowerCase();
   const rows = records
     .filter((r) => !fieldFilter.value || r.field === fieldFilter.value)
+    .filter((r) => !enterpriseFilter.value || r.enterprise === enterpriseFilter.value)
     .filter((r) => !activityFilter.value || r.activity === activityFilter.value)
     .filter((r) => !cropFilter.value || r.crop === cropFilter.value)
     .filter((r) => !fromInput.value || r.date >= fromInput.value)
@@ -211,7 +239,7 @@ function renderStats(rows) {
   statsEl.innerHTML = `
     <div><dt>Entries</dt><dd>${rows.length}</dd></div>
     <div><dt>Spent</dt><dd>${rupee(spent)}</dd></div>
-    <div><dt>Sale income</dt><dd>${rupee(earned)}</dd></div>
+    <div><dt>Income</dt><dd>${rupee(earned)}</dd></div>
     <div><dt>Net</dt><dd>${earned - spent < 0 ? "−" : ""}${rupee(Math.abs(earned - spent))}</dd></div>
     <div><dt>Pending</dt><dd>${rupee(pending)}</dd></div>`;
 }
@@ -250,6 +278,65 @@ function renderChart(rows) {
     .join("");
 }
 
+/* Profit and loss from the same records, grouped by enterprise, field or crop. */
+function renderPnl(rows) {
+  const key = groupSelect.value;
+  const groups = new Map();
+  rows.forEach((record) => {
+    const id = key === "enterprise" ? record.enterprise : key === "field" ? record.field : record.crop;
+    const label = key === "enterprise" ? enterpriseName(id) : key === "field" ? fieldName(id) : id || "Unnamed";
+    const group = groups.get(id || "") || { label, income: 0, cost: 0, count: 0 };
+    if (isIncome(record)) group.income += record.cost;
+    else group.cost += record.cost;
+    group.count += 1;
+    groups.set(id || "", group);
+  });
+  const list = [...groups.values()].sort((a, b) => (b.income - b.cost) - (a.income - a.cost));
+
+  const addRow = (cells, parent) => {
+    const tr = document.createElement("tr");
+    cells.forEach(([text, numeric]) => {
+      const td = document.createElement("td");
+      td.textContent = text;
+      if (numeric) td.className = "num";
+      tr.appendChild(td);
+    });
+    parent.appendChild(tr);
+  };
+
+  pnlBody.replaceChildren();
+  pnlFoot.replaceChildren();
+  list.forEach((group) => {
+    addRow(
+      [
+        [group.label, false],
+        [group.income ? rupee(group.income) : "–", true],
+        [group.cost ? rupee(group.cost) : "–", true],
+        [signedRupee(group.income - group.cost), true],
+        [String(group.count), true],
+      ],
+      pnlBody
+    );
+  });
+  if (list.length) {
+    const income = list.reduce((sum, group) => sum + group.income, 0);
+    const cost = list.reduce((sum, group) => sum + group.cost, 0);
+    const count = list.reduce((sum, group) => sum + group.count, 0);
+    addRow(
+      [
+        ["Total", false],
+        [rupee(income), true],
+        [rupee(cost), true],
+        [signedRupee(income - cost), true],
+        [String(count), true],
+      ],
+      pnlFoot
+    );
+  }
+  pnlTable.hidden = list.length === 0;
+  pnlEmpty.hidden = list.length > 0;
+}
+
 function render() {
   const rows = visible();
   tableBody.replaceChildren();
@@ -257,6 +344,7 @@ function render() {
     const tr = document.createElement("tr");
     const quantity = [record.quantity, record.unit].filter(Boolean).join(" ") || "–";
     const meta = [
+      record.enterprise ? enterpriseName(record.enterprise) : "",
       record.machine !== "none" ? labelOf(MACHINES, record.machine) : "",
       record.labour ? `${record.labour} labour` : "",
       record.method !== "cash" ? labelOf(METHODS, record.method) : "",
@@ -310,6 +398,7 @@ function render() {
   emptyEl.hidden = rows.length > 0;
   renderStats(rows);
   renderChart(rows);
+  renderPnl(rows);
 }
 
 function startEdit(record) {
@@ -317,6 +406,7 @@ function startEdit(record) {
   const elements = form.elements;
   elements.date.value = record.date;
   elements.field.value = record.field;
+  elements.enterprise.value = record.enterprise;
   elements.activity.value = record.activity;
   elements.crop.value = record.crop;
   elements.quantity.value = record.quantity;
@@ -385,7 +475,7 @@ cancelButton.addEventListener("click", () => {
   noteEl.textContent = "";
 });
 
-[fieldFilter, activityFilter, cropFilter, sortSelect].forEach((control) =>
+[fieldFilter, activityFilter, cropFilter, enterpriseFilter, sortSelect, groupSelect].forEach((control) =>
   control.addEventListener("change", render)
 );
 [fromInput, toInput, searchInput].forEach((control) =>
@@ -413,10 +503,10 @@ const csvCell = (value) => {
 };
 
 document.querySelector("#rec-export-csv").addEventListener("click", () => {
-  const header = ["date", "field", "activity", "crop", "quantity", "unit", "amount", "payment", "status", "machine", "labour", "party", "note"];
+  const header = ["date", "field", "enterprise", "activity", "type", "crop", "quantity", "unit", "amount", "payment", "status", "machine", "labour", "party", "note"];
   const lines = visible().map((r) =>
     [
-      r.date, fieldName(r.field), activityName(r.activity), r.crop, r.quantity, r.unit, r.cost,
+      r.date, fieldName(r.field), enterpriseName(r.enterprise), activityName(r.activity), isIncome(r) ? "income" : "cost", r.crop, r.quantity, r.unit, r.cost,
       labelOf(METHODS, r.method), labelOf(STATUSES, r.status), labelOf(MACHINES, r.machine),
       r.labour, r.party, r.note,
     ]

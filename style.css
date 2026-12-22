@@ -2019,6 +2019,7 @@ body.dark .record-form button {
   .records-toolbar input,
   .record-form input,
   .record-form select,
+  .pnl-head select,
   .table-controls select {
     font-size: 16px;
   }
@@ -2031,6 +2032,54 @@ body.dark .record-form button {
 
 .records-chart {
   margin: 0 0 26px;
+}
+
+/* Records: profit and loss */
+.records-pnl {
+  margin: 0 0 26px;
+}
+
+.pnl-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px;
+  margin: 0 0 14px;
+}
+
+.pnl-head .block-title {
+  margin: 0;
+}
+
+.pnl-head label {
+  display: grid;
+  gap: 5px;
+  font-size: 9px;
+  letter-spacing: 0.19em;
+  text-transform: uppercase;
+}
+
+.pnl-head select {
+  padding: 8px 10px;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  letter-spacing: 0;
+}
+
+.records-pnl tfoot td {
+  border-top: 1px solid var(--ink);
+  border-bottom: 0;
+  font-weight: 600;
+}
+
+body.dark .pnl-head select {
+  background: #14170f;
+  color: var(--ink);
 }
 
 .chart-bars {
@@ -2221,4 +2270,241 @@ body.dark .field-vignette {
 
 body.dark .attribution {
   color: var(--muted);
+}
+
+/* Water: pond gauge, assumptions and the budget */
+.water-pond {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  gap: 20px;
+  align-items: center;
+  margin: 0 0 26px;
+  padding: 16px;
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+}
+
+.pond-gauge {
+  width: 120px;
+  height: auto;
+}
+
+.pond-basin {
+  fill: none;
+  stroke: var(--rule);
+  stroke-width: 1.5;
+}
+
+.pond-water {
+  fill: var(--green);
+  opacity: 0.32;
+}
+
+.pond-rim,
+.pond-floor {
+  stroke: var(--ink);
+  stroke-width: 1;
+}
+
+.water-controls,
+.water-budget,
+.water-rain {
+  margin: 0 0 26px;
+}
+
+.water-form {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+}
+
+.water-form label {
+  display: grid;
+  gap: 5px;
+  font-size: 9px;
+  letter-spacing: 0.19em;
+  text-transform: uppercase;
+}
+
+.water-form input {
+  min-width: 0;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  letter-spacing: 0;
+}
+
+.water-figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 1px;
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  background: var(--rule);
+}
+
+.water-figures > div {
+  padding: 12px 14px;
+  background: #fff;
+}
+
+.water-figures dt {
+  color: var(--muted);
+  font-size: 9px;
+  letter-spacing: 0.19em;
+  text-transform: uppercase;
+}
+
+.water-figures dd {
+  margin: 6px 0 0;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+
+.water-note {
+  margin: 12px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+body.dark .water-form input,
+body.dark .water-figures > div {
+  background: #14170f;
+  color: var(--ink);
+}
+
+@media (max-width: 640px) {
+  .water-pond {
+    grid-template-columns: 1fr;
+  }
+
+  .water-form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .water-form input {
+    font-size: 16px;
+  }
+}
+
+/* Farm view: the card that opens when a feature is clicked */
+.feature-card {
+  position: fixed;
+  left: 24px;
+  bottom: 86px;
+  z-index: 6;
+  width: min(320px, calc(100vw - 32px));
+  padding: 14px 16px;
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 14px 44px rgba(0, 0, 0, 0.14);
+}
+
+.feature-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.feature-head h2 {
+  margin: 0;
+  font-family: "Instrument Serif", "Liberation Serif", Georgia, serif;
+  font-size: 21px;
+  font-weight: 400;
+}
+
+#feature-close {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  line-height: 1;
+  cursor: pointer;
+}
+
+#feature-close:hover {
+  border-color: var(--ink);
+}
+
+.feature-facts {
+  display: grid;
+  gap: 7px;
+  margin: 12px 0;
+}
+
+.feature-facts > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.feature-facts dt {
+  color: var(--muted);
+  font-size: 9px;
+  letter-spacing: 0.19em;
+  text-transform: uppercase;
+}
+
+.feature-facts dd {
+  margin: 0;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.feature-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.feature-action {
+  padding: 7px 12px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 9px;
+  letter-spacing: 0.19em;
+  text-decoration: none;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.feature-action:hover {
+  border-color: var(--ink);
+}
+
+body.dark .feature-card {
+  background: #14170f;
+}
+
+@media (max-width: 640px) {
+  .feature-card {
+    right: 16px;
+    left: 16px;
+    bottom: 78px;
+    width: auto;
+  }
 }

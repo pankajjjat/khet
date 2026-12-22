@@ -41,6 +41,7 @@
         <div class="menu-links">
           <a href="index.html" aria-current="page">Farm</a>
           <a href="weather.html">Weather</a>
+          <a href="water.html">Water</a>
           <a href="records.html">Records</a>
           <a href="mandi.html">Mandi</a>
           <a href="knowledge.html">Knowledge</a>
@@ -67,6 +68,15 @@
       <button type="button" data-view="farm" aria-pressed="true">Farm</button>
     </div>
   </footer>
+
+  <section class="feature-card" id="feature-card" hidden aria-live="polite" aria-labelledby="feature-title">
+    <div class="feature-head">
+      <h2 id="feature-title"></h2>
+      <button type="button" id="feature-close" aria-label="Close details">×</button>
+    </div>
+    <dl class="feature-facts" id="feature-facts"></dl>
+    <div class="feature-actions" id="feature-actions"></div>
+  </section>
 
   <dialog class="doc" id="doc" aria-label="Khasra papers">
     <div class="doc-files" id="doc-files"></div>
